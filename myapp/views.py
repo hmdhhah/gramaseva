@@ -520,8 +520,7 @@ def admin_panchayat_settings_delete(request):
     block_id = int(request.GET.get('block_id'))
 
     pd = panchayat_settings.objects.get(id=int(id))
-    ul = user_login.objects.get(user_id = pd.user_id)
-    ul.delete()
+    user_login.objects.filter(id=pd.user_id).delete()
     pd.delete()
     msg = 'Record Deleted'
     pd_l = panchayat_settings.objects.filter(block_id=block_id)
@@ -622,6 +621,15 @@ def user_login_check(request):
         ul = user_login.objects.filter(uname=uname, passwd=passwd, u_type='user')
         print(len(ul))
         if len(ul) == 1:
+            user_obj = ul[0]
+            ud = user_details.objects.filter(user_id=user_obj.id).first()
+            if ud is None:
+                context = {'msg': 'Profile not found. Please contact Panchayat office.'}
+                return render(request, 'myapp/user_login.html', context)
+            if str(ud.status).lower() != 'ok':
+                context = {'msg': 'Your account is pending Ward Member approval.'}
+                return render(request, 'myapp/user_login.html', context)
+
             request.session['user_id'] = ul[0].id
             request.session['user_name'] = ul[0].uname
             context = {'uname': request.session['user_name']}
@@ -924,15 +932,18 @@ def user_panchayat_messages_delete(request):
     id = request.GET.get('id')
     print("id="+id)
 
-    pm = panchayat_user_messages.objects.get(id=int(id))
-    pm.delete()
-
     user_id = request.session['user_id']
+    ud = user_details.objects.get(user_id=int(user_id))
+    deleted_count, _ = panchayat_user_messages.objects.filter(
+        id=int(id),
+        user_id=int(user_id),
+        panchayat_id=ud.panchayat_id
+    ).delete()
+    msg = 'Record deleted' if deleted_count else 'Message not found'
+    pm_l = panchayat_user_messages.objects.filter(user_id=int(user_id), panchayat_id=ud.panchayat_id)
 
-    pm_l = panchayat_user_messages.objects.filter(user_id=int(user_id))
 
-
-    context ={'message_list': pm_l,'msg':'Record deleted'}
+    context ={'message_list': pm_l,'msg':msg}
     return render(request,'myapp/user_panchayat_messages_view.html',context)
 
 def user_panchayat_messages_view(request):
@@ -980,15 +991,23 @@ def user_ward_messages_delete(request):
     id = request.GET.get('id')
     print("id="+id)
 
-    pm = ward_user_messages.objects.get(id=int(id))
-    pm.delete()
-
     user_id = request.session['user_id']
+    ud = user_details.objects.get(user_id=int(user_id))
+    deleted_count, _ = ward_user_messages.objects.filter(
+        id=int(id),
+        user_id=int(user_id),
+        panchayat_id=ud.panchayat_id,
+        ward_no=ud.ward_no
+    ).delete()
+    msg = 'Record deleted' if deleted_count else 'Message not found'
+    pm_l = ward_user_messages.objects.filter(
+        user_id=int(user_id),
+        panchayat_id=ud.panchayat_id,
+        ward_no=ud.ward_no
+    )
 
-    pm_l = ward_user_messages.objects.filter(user_id=int(user_id))
 
-
-    context ={'message_list': pm_l,'msg':'Record deleted'}
+    context ={'message_list': pm_l,'msg':msg}
     return render(request,'myapp/user_ward_messages_view.html',context)
 
 def user_ward_messages_view(request):
@@ -1358,8 +1377,7 @@ def panchayat_ward_member_delete(request):
 
 
     md = ward_member_details.objects.get(id=int(id))
-    ul = user_login.objects.get(user_id = md.user_id)
-    ul.delete()
+    user_login.objects.filter(id=md.user_id).delete()
     md.delete()
     pd = panchayat_settings.objects.get(user_id=int(request.session['user_id']))
     panchayat_id = pd.id
@@ -1473,14 +1491,22 @@ def panchayat_user_messages_reply(request):
         user_id = request.session['user_id']
         message_id = int(request.POST.get('message_id'))
         msg = request.POST.get('answer')
+        pd = panchayat_settings.objects.get(user_id=int(user_id))
 
-        um = panchayat_user_messages.objects.get(id=int(message_id))
+        um = panchayat_user_messages.objects.filter(
+            id=int(message_id),
+            panchayat_id=pd.id
+        ).first()
+        if um is None:
+            ud_l = user_details.objects.all()
+            pm_l = panchayat_user_messages.objects.filter(panchayat_id=pd.id)
+            context = {'message_list': pm_l, 'user_list': ud_l, 'msg': 'Message not found'}
+            return render(request, 'myapp/panchayat_user_messages_view.html', context)
         um.remarks = msg
         um.rdt = datetime.today().strftime('%Y-%m-%d')
         um.rtm = datetime.today().strftime('%H:%M:%S')
         um.save()
 
-        pd = panchayat_settings.objects.get(user_id=int(user_id))
         ud_l = user_details.objects.all()
         pm_l = panchayat_user_messages.objects.filter(panchayat_id=pd.id)
         msg = ''
@@ -1492,6 +1518,13 @@ def panchayat_user_messages_reply(request):
     else:
         user_id = request.session['user_id']
         message_id = int(request.GET.get('id'))
+        pd = panchayat_settings.objects.get(user_id=int(user_id))
+        exists = panchayat_user_messages.objects.filter(id=message_id, panchayat_id=pd.id).exists()
+        if not exists:
+            ud_l = user_details.objects.all()
+            pm_l = panchayat_user_messages.objects.filter(panchayat_id=pd.id)
+            context = {'message_list': pm_l, 'user_list': ud_l, 'msg': 'Message not found'}
+            return render(request, 'myapp/panchayat_user_messages_view.html', context)
 
         context = { 'message_id': message_id}
         return render(request, './myapp/panchayat_user_messages_reply.html', context)
@@ -1831,7 +1864,7 @@ def ward_covid_delete(request):
     id = request.GET.get('id')
     print("id="+id)
 
-    wn = ward_news.objects.get(id=int(id))
+    wn = ward_covid.objects.get(id=int(id))
     wn.delete()
 
     user_id = request.session['user_id']
@@ -1859,18 +1892,21 @@ def ward_member_search(request):
         uname = request.session['user_name']
         print(uname)
     except:
-        return admin_login(request)
+        return ward_login(request)
+
+    md = ward_member_details.objects.get(user_id=int(request.session['user_id']))
+    panchayat_id = md.panchayat_id
 
     if request.method == 'POST':
-        query = request.POST.get('query')
-        md = ward_member_details.objects.get(user_id=int(request.session['user_id']))
-        panchayat_id = md.panchayat_id
-        msg = ''
-        md_l = ward_member_details.objects.filter(panchayat_id=panchayat_id,member_name__contains=query)
-        context = {'member_list': md_l, 'msg': msg}
+        query = request.POST.get('query', '').strip()
+        md_l = ward_member_details.objects.filter(panchayat_id=panchayat_id)
+        if query:
+            md_l = md_l.filter(member_name__icontains=query) | md_l.filter(ward_no__icontains=query)
+        msg = '' if md_l.exists() else 'No members found'
+        context = {'member_list': md_l.distinct(), 'msg': msg}
         return render(request, './myapp/ward_member_result.html', context)
     else:
-        return render(request, './myapp/ward_member_search.html')
+        return render(request, './myapp/ward_member_search.html', {'msg': ''})
 
 
 def ward_user_search(request):
@@ -1878,18 +1914,94 @@ def ward_user_search(request):
         uname = request.session['user_name']
         print(uname)
     except:
-        return admin_login(request)
+        return ward_login(request)
+
+    md = ward_member_details.objects.get(user_id=int(request.session['user_id']))
+    panchayat_id = md.panchayat_id
+    ward_no = md.ward_no
 
     if request.method == 'POST':
-        query = request.POST.get('query')
-        md = ward_member_details.objects.get(user_id=int(request.session['user_id']))
-        panchayat_id = md.panchayat_id
-        msg = ''
-        md_l = user_details.objects.filter(panchayat_id=panchayat_id,house_no__contains=query)
-        context = {'user_list': md_l, 'msg': msg}
+        query = request.POST.get('query', '').strip()
+        user_qs = user_details.objects.filter(
+            panchayat_id=panchayat_id,
+            ward_no=ward_no
+        )
+        if query:
+            user_qs = user_qs.filter(house_no__contains=query)
+        msg = '' if user_qs.exists() else 'No users found'
+        context = {'user_list': user_qs, 'msg': msg}
         return render(request, './myapp/ward_user_result.html', context)
     else:
-        return render(request, './myapp/ward_user_search.html')
+        user_qs = user_details.objects.filter(
+            panchayat_id=panchayat_id,
+            ward_no=ward_no
+        )
+        msg = '' if user_qs.exists() else 'No users found'
+        context = {'user_list': user_qs, 'msg': msg}
+        return render(request, './myapp/ward_user_result.html', context)
+
+def ward_user_approval_view(request):
+    try:
+        user_id = int(request.session['user_id'])
+    except:
+        return ward_login(request)
+
+    wd = ward_member_details.objects.get(user_id=user_id)
+    pending_users = user_details.objects.filter(
+        panchayat_id=wd.panchayat_id,
+        ward_no=wd.ward_no,
+        status='new'
+    )
+    context = {'user_list': pending_users, 'msg': ''}
+    return render(request, 'myapp/ward_user_approval_view.html', context)
+
+def ward_user_approve(request):
+    try:
+        user_id = int(request.session['user_id'])
+    except:
+        return ward_login(request)
+
+    id = int(request.GET.get('id'))
+    wd = ward_member_details.objects.get(user_id=user_id)
+    updated_count = user_details.objects.filter(
+        id=id,
+        panchayat_id=wd.panchayat_id,
+        ward_no=wd.ward_no,
+        status='new'
+    ).update(status='ok')
+
+    msg = 'User approved' if updated_count else 'User not found'
+    pending_users = user_details.objects.filter(
+        panchayat_id=wd.panchayat_id,
+        ward_no=wd.ward_no,
+        status='new'
+    )
+    context = {'user_list': pending_users, 'msg': msg}
+    return render(request, 'myapp/ward_user_approval_view.html', context)
+
+def ward_user_reject(request):
+    try:
+        user_id = int(request.session['user_id'])
+    except:
+        return ward_login(request)
+
+    id = int(request.GET.get('id'))
+    wd = ward_member_details.objects.get(user_id=user_id)
+    updated_count = user_details.objects.filter(
+        id=id,
+        panchayat_id=wd.panchayat_id,
+        ward_no=wd.ward_no,
+        status='new'
+    ).update(status='reject')
+
+    msg = 'User rejected' if updated_count else 'User not found'
+    pending_users = user_details.objects.filter(
+        panchayat_id=wd.panchayat_id,
+        ward_no=wd.ward_no,
+        status='new'
+    )
+    context = {'user_list': pending_users, 'msg': msg}
+    return render(request, 'myapp/ward_user_approval_view.html', context)
 
 
 def ward_user_messages_view(request):
@@ -1909,14 +2021,23 @@ def ward_user_messages_reply(request):
         user_id = request.session['user_id']
         message_id = int(request.POST.get('message_id'))
         msg = request.POST.get('answer')
+        wd = ward_member_details.objects.get(user_id=int(user_id))
 
-        um = ward_user_messages.objects.get(id=int(message_id))
+        um = ward_user_messages.objects.filter(
+            id=int(message_id),
+            panchayat_id=wd.panchayat_id,
+            ward_no=wd.ward_no
+        ).first()
+        if um is None:
+            ud_l = user_details.objects.all()
+            pm_l = ward_user_messages.objects.filter(panchayat_id=wd.panchayat_id, ward_no=wd.ward_no)
+            context = {'message_list': pm_l, 'user_list': ud_l, 'msg': 'Message not found'}
+            return render(request, 'myapp/ward_user_messages_view.html', context)
         um.remarks = msg
         um.rdt = datetime.today().strftime('%Y-%m-%d')
         um.rtm = datetime.today().strftime('%H:%M:%S')
         um.save()
 
-        wd = ward_member_details.objects.get(user_id=int(user_id))
         ud_l = user_details.objects.all()
         pm_l = ward_user_messages.objects.filter(panchayat_id=wd.panchayat_id, ward_no=wd.ward_no)
         msg = ''
@@ -1927,6 +2048,17 @@ def ward_user_messages_reply(request):
     else:
         user_id = request.session['user_id']
         message_id = int(request.GET.get('id'))
+        wd = ward_member_details.objects.get(user_id=int(user_id))
+        exists = ward_user_messages.objects.filter(
+            id=message_id,
+            panchayat_id=wd.panchayat_id,
+            ward_no=wd.ward_no
+        ).exists()
+        if not exists:
+            ud_l = user_details.objects.all()
+            pm_l = ward_user_messages.objects.filter(panchayat_id=wd.panchayat_id, ward_no=wd.ward_no)
+            context = {'message_list': pm_l, 'user_list': ud_l, 'msg': 'Message not found'}
+            return render(request, 'myapp/ward_user_messages_view.html', context)
 
         context = { 'message_id': message_id}
         return render(request, './myapp/ward_user_messages_reply.html', context)

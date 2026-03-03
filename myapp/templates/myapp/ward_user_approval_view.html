@@ -1,0 +1,138 @@
+{% extends 'myapp/ward_base.html' %}
+{% load static %}
+{% block title %}Ward User Approval{% endblock %}
+
+{% block body %}
+<style>
+  .page-title { font-weight: 600; letter-spacing: .2px; }
+  .card-lite {
+    border: 1px solid #eef2f7 !important;
+    border-radius: 1rem;
+    background: #fff;
+  }
+  .meta-label {
+    font-size: .72rem;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    margin-bottom: .15rem;
+  }
+  .meta-value {
+    font-weight: 600;
+    color: #0f172a;
+    word-break: break-word;
+  }
+  .chip {
+    font-size: .78rem;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    padding: .25rem .55rem;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    color: #0f172a;
+  }
+</style>
+
+<div class="container-fluid">
+
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+      <h4 class="page-title mb-0">Pending User Approvals</h4>
+      <div class="text-muted small">Approve or reject users in your ward</div>
+    </div>
+
+    <a href="javascript:history.back()" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-left"></i> Back
+    </a>
+  </div>
+
+  {% if msg %}
+    <div class="alert alert-info rounded-3">{{ msg }}</div>
+  {% endif %}
+
+  {% if user_list %}
+    <div class="row g-3">
+      {% for u in user_list %}
+        <div class="col-12 col-md-6 col-xl-4">
+          <div class="card card-lite shadow-sm h-100">
+            <div class="card-body p-3">
+
+              <!-- Header -->
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                  <div class="fw-semibold" style="font-size:1.05rem;">
+                    {{ u.fname }} {{ u.lname }}
+                  </div>
+                  <div class="text-muted small mt-1">
+                    <span class="chip">
+                      <i class="bi bi-house-door"></i>
+                      Ward {{ u.ward_no }} / House {{ u.house_no }}
+                    </span>
+                  </div>
+                </div>
+
+                <span class="badge bg-warning-subtle text-warning border">
+                  {{ u.status|default:"Pending" }}
+                </span>
+              </div>
+
+              <hr class="my-3">
+
+              <!-- Details -->
+              <div class="row g-2">
+                <div class="col-12">
+                  <div class="meta-label">Contact</div>
+                  <div class="meta-value">
+                    {% if u.contact %}
+                      <a class="text-decoration-none" href="tel:{{ u.contact }}">
+                        <i class="bi bi-telephone"></i> {{ u.contact }}
+                      </a>
+                    {% else %}
+                      —
+                    {% endif %}
+                  </div>
+                </div>
+
+                <div class="col-12">
+                  <div class="meta-label">Email</div>
+                  <div class="meta-value">
+                    {% if u.email %}
+                      <a class="text-decoration-none" href="mailto:{{ u.email }}">
+                        <i class="bi bi-envelope"></i> {{ u.email }}
+                      </a>
+                    {% else %}
+                      —
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Actions -->
+              <div class="d-flex gap-2 mt-3">
+                <a class="btn btn-success btn-sm flex-grow-1"
+                   href="{% url 'ward_user_approve' %}?id={{ u.id }}">
+                  <i class="bi bi-check-circle me-1"></i> Approve
+                </a>
+
+                <a class="btn btn-outline-danger btn-sm flex-grow-1"
+                   href="{% url 'ward_user_reject' %}?id={{ u.id }}">
+                  <i class="bi bi-x-circle me-1"></i> Reject
+                </a>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="alert alert-light border rounded-3 d-flex align-items-center gap-2">
+      <i class="bi bi-info-circle"></i>
+      <div>No pending users in your ward.</div>
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}

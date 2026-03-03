@@ -103,6 +103,9 @@ urlpatterns = [
 
     path('ward_member_search', views.ward_member_search, name='ward_member_search'),
     path('ward_user_search', views.ward_user_search, name='ward_user_search'),
+    path('ward_user_approval_view', views.ward_user_approval_view, name='ward_user_approval_view'),
+    path('ward_user_approve', views.ward_user_approve, name='ward_user_approve'),
+    path('ward_user_reject', views.ward_user_reject, name='ward_user_reject'),
 
     path('ward_panchayat_news_view',views.ward_panchayat_news_view,name='ward_panchayat_news_view'),
 
@@ -134,9 +137,11 @@ urlpatterns = [
 
     path('user_panchayat_messages_add', views.user_panchayat_messages_add, name='user_panchayat_messages_add'),
     path('user_panchayat_messages_view', views.user_panchayat_messages_view, name='user_panchayat_messages_view'),
+    path('user_panchayat_messages_delete', views.user_panchayat_messages_delete, name='user_panchayat_messages_delete'),
 
     path('user_ward_messages_add', views.user_ward_messages_add, name='user_ward_messages_add'),
     path('user_ward_messages_view', views.user_ward_messages_view, name='user_ward_messages_view'),
+    path('user_ward_messages_delete', views.user_ward_messages_delete, name='user_ward_messages_delete'),
 
     path('user_panchayat_settings_view',views.user_panchayat_settings_view,name='user_panchayat_settings_view'),
     path('user_panchayat_forms_view', views.user_panchayat_forms_view, name='user_panchayat_forms_view'),

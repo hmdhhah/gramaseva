@@ -30,7 +30,7 @@
             <td>{{ c.remarks }}</td>
             <td>{{ c.rdt }}/{{ c.rtm }}</td>
             <td>
-                <a href="../user_panchayat_messagess_delete?id={{c.id}}">Delete</a>
+                <a href="{% url 'user_panchayat_messages_delete' %}?id={{c.id}}">Delete</a>
 
             </td>
         </tr>
