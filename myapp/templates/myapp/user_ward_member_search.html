@@ -1,20 +1,82 @@
 {% extends 'myapp/user_base.html' %}
 {% load static %}
 {% block title %}Ward Member Search{% endblock %}
+
 {% block body %}
-<center>
-    <h2><font color="#366092">Memeber Search</font></h2>
-    <div class="container">
-    <form name="frm"  role="form" action="{% url 'user_ward_member_search' %}" method="post">
-            {% csrf_token %}
-            <div class="form-group">
-                <label for="query">Ward No</label>
-                <input class="form-control" type="text" name="query" placeholder="Ward No" id="query">
-            </div>
-        <button type="submit" class="btn btn-info" id="bt" name="bt">Search</button>
-        <button type="reset" class="btn btn-info" id="rt" name="rt">Reset</button>
-        {{msg}}
-        </form>
+<div class="container-fluid py-3">
+
+  <!-- Page Header (Dashboard Style) -->
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+      <h4 class="mb-1" style="font-weight:600;">Ward Member Search</h4>
+      <div class="text-muted small">Search members by ward number or name</div>
     </div>
-</center>
+
+    <!-- If user side doesn't have view page, remove this button -->
+    <a href="{% url 'user_ward_member_search' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-repeat mr-1"></i> Refresh
+    </a>
+  </div>
+
+  <!-- Center Card -->
+  <div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-6 col-xl-5">
+
+      <div class="card shadow-sm border-0" style="border-radius:16px;">
+        <div class="card-body p-4">
+
+          {% if msg %}
+          <div class="alert alert-info mb-3" style="border-radius:12px;">
+            {{ msg }}
+          </div>
+          {% endif %}
+
+          <form name="frm" role="form" action="{% url 'panchayat_ward_member_search' %}" method="post">
+            {% csrf_token %}
+
+            <div class="form-group mb-3">
+              <label for="query" class="mb-1" style="font-weight:600;">Ward No / Name</label>
+
+              <div class="input-group">
+                <div class="input-group-prepend">
+                  <span class="input-group-text">
+                    <i class="bi bi-search"></i>
+                  </span>
+                </div>
+
+                <input
+                  class="form-control"
+                  type="text"
+                  name="query"
+                  id="query"
+                  placeholder="Eg: Ward 2 or Amina"
+                  required
+                />
+              </div>
+
+              <small class="form-text text-muted">
+                Example: <span>Ward 2</span> / <span>Amina</span>
+              </small>
+            </div>
+
+            <hr class="my-4">
+
+            <div class="d-flex justify-content-end" style="gap:10px;">
+              <button type="reset" class="btn btn-outline-secondary px-4">
+                Clear
+              </button>
+              <button type="submit" class="btn btn-primary px-4">
+                <i class="bi bi-search mr-1"></i> Search
+              </button>
+            </div>
+
+          </form>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
 {% endblock %}

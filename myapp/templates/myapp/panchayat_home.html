@@ -1,17 +1,224 @@
 {% extends 'myapp/panchayat_base.html' %}
 {% load static %}
+{% block title %}Panchayat Dashboard{% endblock %}
 {% block background %}{% endblock %}
+
 {% block body %}
-<center>
-    <h1>Welcome Panchayat Admin</h1>
-    <img src="{% static './myapp/images/grama.jpg' %}" width="600" height="400">
-     {% if msg %}
-		<div class="alert alert-warning alert-dismissible fade show" role="alert">
-  			<strong>{{msg}}..!</strong>
-  			<button type="button" class="close" data-dismiss="alert" aria-label="Close">
-    			<span aria-hidden="true">&times;</span>
-  			</button>
-		</div>
-		{% endif %}
-</center>
+<style>
+  .page-title { font-weight: 600; letter-spacing: .2px; }
+  .card { border: 1px solid #eef2f7 !important; }
+  .card-header-lite { font-weight: 600; font-size: .95rem; }
+  .kpi-card { height: 100%; }
+  .kpi-value { font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
+  .chart-card { min-height: 260px; }
+  .news-item + .news-item { border-top: 1px solid #f0f3f8; padding-top: .75rem; margin-top: .75rem; }
+  @media (min-width: 992px) {
+    .sticky-side { position: sticky; top: 76px; }
+  }
+</style>
+
+<div class="container-fluid">
+  {% if msg %}
+    <div class="alert alert-warning alert-dismissible fade show rounded-3" role="alert">
+      <strong>{{ msg }}</strong>
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+  {% endif %}
+
+  <div class="row g-3">
+
+    <!-- MAIN -->
+    <div class="col-12 col-lg-8">
+
+      <!-- Welcome -->
+      <div class="card shadow-sm border-0 rounded-4 overflow-hidden">
+        <div class="row g-0 align-items-stretch">
+          <div class="col-12 col-md-6">
+            <div class="p-4">
+              <div class="page-title mb-1">Welcome, Panchayat Admin</div>
+              <div class="text-muted small mb-3">
+                Manage applications, messages, and news from one place.
+              </div>
+
+              <div class="d-flex flex-wrap gap-2">
+                <a href="{% url 'panchayat_pending_applications_view' %}" class="btn btn-primary">
+                  <i class="bi bi-file-earmark-text me-1"></i> New Applications
+                </a>
+                <a href="{% url 'panchayat_user_messages_view' %}" class="btn btn-outline-secondary">
+                  <i class="bi bi-chat-dots me-1"></i> User Messages
+                </a>
+                <a href="{% url 'panchayat_news_view' %}" class="btn btn-outline-secondary">
+                  <i class="bi bi-newspaper me-1"></i> News
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 col-md-6">
+            <img
+              src="{% static 'myapp/images/grama.jpg' %}"
+              class="img-fluid w-100 h-100"
+              alt="banner"
+              style="object-fit: cover; min-height: 220px"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI / Analytics (uses safe defaults if you don't pass counts) -->
+      <div class="mt-3">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <div class="card-header-lite">Overview</div>
+          <span class="text-muted small">Quick stats</span>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-12 col-md-6 col-xl-3">
+            <div class="card shadow-sm rounded-4 kpi-card">
+              <div class="card-body">
+                <div class="text-muted small mb-1">New Applications</div>
+                <div class="kpi-value">{{ kpi.new_applications|default:"0" }}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 col-md-6 col-xl-3">
+            <div class="card shadow-sm rounded-4 kpi-card">
+              <div class="card-body">
+                <div class="text-muted small mb-1">Open Applications</div>
+                <div class="kpi-value">{{ kpi.open_applications|default:"0" }}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 col-md-6 col-xl-3">
+            <div class="card shadow-sm rounded-4 kpi-card">
+              <div class="card-body">
+                <div class="text-muted small mb-1">User Messages</div>
+                <div class="kpi-value">{{ kpi.user_messages|default:"0" }}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 col-md-6 col-xl-3">
+            <div class="card shadow-sm rounded-4 kpi-card">
+              <div class="card-body">
+                <div class="text-muted small mb-1">Total News</div>
+                <div class="kpi-value">{{ kpi.news_total|default:"0" }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Optional: Quick action cards -->
+        <div class="mt-3">
+          <div class="card-header-lite mb-2">Quick Actions</div>
+          <div class="row g-3">
+            <div class="col-12 col-md-4">
+              <div class="card shadow-sm rounded-4 h-100">
+                <div class="card-body d-flex flex-column">
+                  <div class="fw-semibold mb-1">Add News</div>
+                  <div class="text-muted small mb-3">Post a new announcement.</div>
+                  <a href="{% url 'panchayat_news_add' %}" class="btn btn-primary mt-auto w-100">Open</a>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12 col-md-4">
+              <div class="card shadow-sm rounded-4 h-100">
+                <div class="card-body d-flex flex-column">
+                  <div class="fw-semibold mb-1">Pending Apps</div>
+                  <div class="text-muted small mb-3">Review new applications.</div>
+                  <a href="{% url 'panchayat_pending_applications_view' %}" class="btn btn-success mt-auto w-100">Open</a>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12 col-md-4">
+              <div class="card shadow-sm rounded-4 h-100">
+                <div class="card-body d-flex flex-column">
+                  <div class="fw-semibold mb-1">User Messages</div>
+                  <div class="text-muted small mb-3">View & reply to messages.</div>
+                  <a href="{% url 'panchayat_user_messages_view' %}" class="btn btn-warning mt-auto w-100">Open</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- RIGHT SIDE -->
+    <div class="col-12 col-lg-4">
+      <div class="sticky-side">
+
+        <!-- Latest News -->
+        <div class="card shadow-sm rounded-4 mb-3">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <div class="card-header-lite">Latest News</div>
+              <a href="{% url 'panchayat_news_view' %}" class="small text-decoration-none">
+                View all <i class="bi bi-arrow-right"></i>
+              </a>
+            </div>
+
+            {% if news_list %}
+              {% for n in news_list %}
+                <div class="news-item">
+                  <div class="fw-semibold">{{ n.title }}</div>
+                  <div class="text-muted small">{{ n.dt }} {{ n.tm }}</div>
+
+                  {# show small preview image if file is image #}
+                  {% if n.file_name %}
+                    {% with f=n.file_name|stringformat:"s"|lower %}
+                      {% if ".jpg" in f or ".jpeg" in f or ".png" in f or ".webp" in f or ".gif" in f %}
+                        <img
+                          src="../static/myapp/media/{{ n.file_name }}"
+                          class="img-fluid rounded-3 mt-2"
+                          alt="news"
+                          style="max-height: 140px; object-fit: cover; width: 100%;"
+                        />
+                      {% endif %}
+                    {% endwith %}
+                  {% endif %}
+                </div>
+              {% endfor %}
+            {% else %}
+              <div class="text-muted small">No news posted yet.</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Latest User Messages -->
+        <div class="card shadow-sm rounded-4">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <div class="card-header-lite">Latest User Messages</div>
+              <a href="{% url 'panchayat_user_messages_view' %}" class="small text-decoration-none">
+                View all <i class="bi bi-arrow-right"></i>
+              </a>
+            </div>
+
+            {% if latest_messages %}
+              {% for m in latest_messages %}
+                <div class="news-item">
+                  <div class="fw-semibold">{{ m.title }}</div>
+                  <div class="text-muted small">{{ m.dt }} {{ m.tm }}</div>
+                  <div class="text-muted small text-truncate" style="max-width: 100%;">
+                    {{ m.message }}
+                  </div>
+                </div>
+              {% endfor %}
+            {% else %}
+              <div class="text-muted small">No user messages.</div>
+            {% endif %}
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
 {% endblock %}

@@ -1,136 +1,381 @@
-{% extends 'myapp/base.html' %}
-{% load static %}
-{% block title %}New User Registration{% endblock %}
-{% block body %}
-<center>
-    <h2>New User Registration</h2>
-	<div class="container">
-    <form role="form" name="frm" action="{% url 'user_details_add' %}" method="post">
-        {% csrf_token %}
-        <div class="form-group">
-			<label for="fname">Name</label>
-	        <input class="form-control" type="text"  id="fname" name="fname" placeholder="First name" required="required">
-			<input class="form-control" type="text"  id="lname" name="lname" placeholder="Last name" required="required">
-		</div>
-	    <div class="form-group">
-            <label>Gender :</label>
-			<div class="custom-control custom-radio custom-control-inline">
-  				<input type="radio" class="custom-control-input" id="gender1" name="gender" value="Male">
-  				<label class="custom-control-label" for="gender1">Male</label>
-			</div>
-			<div class="custom-control custom-radio custom-control-inline">
-  				<input type="radio" class="custom-control-input" id="gender2" name="gender" value="Female">
-  				<label class="custom-control-label" for="gender2">Female</label>
-			</div>
-		</div>
-        <div class="form-group">
-			<label for="dob">DOB</label>
-	        <input type="date"  class="form-control" id="dob" name="dob">
-		</div>
-		<div class="form-group" id="div1">
-                <label for="state_id">State</label>
-                <select  name="state_id" id="state_id" class="form-control" onclick="loadDistrict()">
-                    <option value="0">Select State</option>
-                    {% for s in state_list%}
-                        <option value="{{s.id}}">{{s.state_name}}({{s.state_code}})</option>
-                    {% endfor %}
-                </select>
+{% extends 'myapp/base.html' %} {% load static %} {% block title %}New User
+Registration{% endblock %} {% block body %}
+
+<style>
+  /* Pro dashboard select styling */
+  .select-pro {
+    height: 52px;
+    padding: 0.75rem 1rem;
+    border-radius: 14px;
+    border: 1px solid #cfd8e3;
+    background-color: #fff;
+    font-size: 16px;
+    line-height: 1.2;
+  }
+
+  /* Fix label spacing */
+  .label-pro {
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+</style>
+
+<div class="container-fluid py-4">
+  <div class="row justify-content-center">
+    <div class="col-12 col-lg-10 col-xl-8 pt-3 mt-3">
+      <!-- Page Header -->
+      <div
+        class="d-flex align-items-center justify-content-between mb-3 pt-3 mt-3"
+      >
+        <div>
+          <h4 class="mb-1" style="font-weight: 600">New User Registration</h4>
+          <div class="text-muted small">
+            Fill in the details to create a new user account
+          </div>
+        </div>
+      </div>
+
+      <!-- Card -->
+      <div class="card shadow-sm border-0" style="border-radius: 16px">
+        <div class="card-body p-4">
+          {% if msg %}
+          <div class="alert alert-info mb-3" style="border-radius: 12px">
+            {{ msg }}
+          </div>
+          {% endif %}
+
+          <form
+            role="form"
+            name="frm"
+            action="{% url 'user_details_add' %}"
+            method="post"
+          >
+            {% csrf_token %}
+
+            <!-- Name -->
+            <div class="row">
+              <div class="col-12 col-md-6 form-group">
+                <label for="fname" class="mb-1" style="font-weight: 600"
+                  >First Name</label
+                >
+                <input
+                  class="form-control"
+                  type="text"
+                  id="fname"
+                  name="fname"
+                  placeholder="First name"
+                  required
+                />
+              </div>
+              <div class="col-12 col-md-6 form-group">
+                <label for="lname" class="mb-1" style="font-weight: 600"
+                  >Last Name</label
+                >
+                <input
+                  class="form-control"
+                  type="text"
+                  id="lname"
+                  name="lname"
+                  placeholder="Last name"
+                  required
+                />
+              </div>
             </div>
-            <div class="form-group" id="div2">
-                <label for="district_id">District</label>
-                <select  name="district_id" id="district_id" class="form-control" onchange="loadBlock()">
-                    <option value="0">Select District</option>
-                </select>
+
+            <!-- Gender + DOB -->
+            <div class="row">
+              <div class="col-12 col-md-6 form-group">
+                <label class="mb-2 d-block" style="font-weight: 600"
+                  >Gender</label
+                >
+                <div class="d-flex" style="gap: 16px">
+                  <div class="custom-control custom-radio">
+                    <input
+                      type="radio"
+                      class="custom-control-input"
+                      id="gender1"
+                      name="gender"
+                      value="Male"
+                      required
+                    />
+                    <label class="custom-control-label" for="gender1"
+                      >Male</label
+                    >
+                  </div>
+                  <div class="custom-control custom-radio">
+                    <input
+                      type="radio"
+                      class="custom-control-input"
+                      id="gender2"
+                      name="gender"
+                      value="Female"
+                    />
+                    <label class="custom-control-label" for="gender2"
+                      >Female</label
+                    >
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-12 col-md-6 form-group">
+                <label for="dob" class="mb-1" style="font-weight: 600"
+                  >Date of Birth</label
+                >
+                <input type="date" class="form-control" id="dob" name="dob" />
+              </div>
             </div>
-            <div class="form-group" id="div3">
-                <label for="block_id">Block</label>
-                <select  name="block_id" id="block_id" class="form-control" onchange="loadPanchayat()">
-                    <option value="0">Select Block</option>
+
+            <hr class="my-3" />
+
+            <!-- Location Dropdowns -->
+            <div class="row">
+              <div class="col-12 col-md-6 form-group" id="div1">
+                <label for="state_id" class="label-pro">State</label>
+                <select
+                  name="state_id"
+                  id="state_id"
+                  class="custom-select select-pro"
+                  onchange="loadDistrict()"
+                  required
+                >
+                  <option value="">Select State</option>
+                  {% for s in state_list %}
+                  <option value="{{ s.id }}">
+                    {{ s.state_name }} ({{ s.state_code }})
+                  </option>
+                  {% endfor %}
                 </select>
-            </div>
-			<div class="form-group" id="div4">
-                <label for="panchayat_id">Panchayat</label>
-                <select  name="panchayat_id" id="panchayat_id" class="form-control" >
-                    <option value="0">Select Panchayat</option>
+              </div>
+
+              <div class="col-12 col-md-6 form-group" id="div2">
+                <label for="district_id" class="label-pro">District</label>
+                <select
+                  name="district_id"
+                  id="district_id"
+                  class="custom-select select-pro"
+                  onchange="loadBlock()"
+                  required
+                >
+                  <option value="">Select District</option>
                 </select>
+              </div>
+
+              <div class="col-12 col-md-6 form-group" id="div3">
+                <label for="block_id" class="label-pro">Block</label>
+                <select
+                  name="block_id"
+                  id="block_id"
+                  class="custom-select select-pro"
+                  onchange="loadPanchayat()"
+                  required
+                >
+                  <option value="">Select Block</option>
+                </select>
+              </div>
+
+              <div class="col-12 col-md-6 form-group" id="div4">
+                <label for="panchayat_id" class="label-pro">Panchayat</label>
+                <select
+                  name="panchayat_id"
+                  id="panchayat_id"
+                  class="custom-select select-pro"
+                  required
+                >
+                  <option value="">Select Panchayat</option>
+                </select>
+              </div>
             </div>
-	    	<div class="form-group">
-			<label for="addr">Address</label>
-	        <input class="form-control" type="text"  id="addr" name="addr" placeholder="Street" >
-            <input type="text"  class="form-control" id="pin" name="pin" placeholder="pin" >
-		</div>
-		<div class="form-group">
-			<label for="house_no">Ward No</label>
-	        <input type="text"  class="form-control" id="house_no" name="house_no" placeholder="Enter house_no">
-		</div>
-		<div class="form-group">
-			<label for="ward_no">House No</label>
-	        <input type="text"  class="form-control" id="ward_no" name="ward_no" placeholder="Enter ward_no">
-		</div>
-	    <div class="form-group">
-			<label for="contact">Contact</label>
-	        <input type="text"  class="form-control" id="contact" name="contact" placeholder="Enter contact">
-		</div>
-		<div class="form-group">
-			<label for="email">Email</label>
-	        <input type="email" class="form-control" id="email" name="email" placeholder="Enter email id"></td>
-		</div>
-		<div class="form-group">
-			<label for="aadhaar_no">Aadhaar No</label>
-	        <input type="text" class="form-control" id="aadhaar_no" name="aadhaar_no" placeholder="Enter aadhaar_no "></td>
-		</div>
-        <div class="form-group">
-			<label for="pwd">password</label>
-	        <input type="password" class="form-control" id="pwd" name="pwd"></td>
-		</div>
-	    <button type="submit" class="btn btn-info" id="bt" name="bt">Register</button>
-        <button type="reset" class="btn btn-info" id="rt" name="rt">Reset</button>
-	    </table>
-    </form>
-	{{msg}}
-	</div>
-</center>
+
+            <hr class="my-3" />
+
+            <!-- Address -->
+            <div class="row">
+              <div class="col-12 col-md-8 form-group">
+                <label for="addr" class="mb-1" style="font-weight: 600"
+                  >Address</label
+                >
+                <input
+                  class="form-control"
+                  type="text"
+                  id="addr"
+                  name="addr"
+                  placeholder="Street / House name"
+                />
+              </div>
+              <div class="col-12 col-md-4 form-group">
+                <label for="pin" class="mb-1" style="font-weight: 600"
+                  >PIN</label
+                >
+                <input
+                  type="text"
+                  class="form-control"
+                  id="pin"
+                  name="pin"
+                  placeholder="PIN"
+                />
+              </div>
+            </div>
+
+            <!-- Ward + House -->
+            <div class="row">
+              <div class="col-12 col-md-6 form-group">
+                <label for="ward_no" class="mb-1" style="font-weight: 600"
+                  >Ward No</label
+                >
+                <input
+                  type="text"
+                  class="form-control"
+                  id="ward_no"
+                  name="ward_no"
+                  placeholder="Enter ward no"
+                />
+              </div>
+              <div class="col-12 col-md-6 form-group">
+                <label for="house_no" class="mb-1" style="font-weight: 600"
+                  >House No</label
+                >
+                <input
+                  type="text"
+                  class="form-control"
+                  id="house_no"
+                  name="house_no"
+                  placeholder="Enter house no"
+                />
+              </div>
+            </div>
+
+            <!-- Contact + Email -->
+            <div class="row">
+              <div class="col-12 col-md-6 form-group">
+                <label for="contact" class="mb-1" style="font-weight: 600"
+                  >Contact</label
+                >
+                <input
+                  type="text"
+                  class="form-control"
+                  id="contact"
+                  name="contact"
+                  placeholder="Enter contact"
+                  required
+                />
+              </div>
+              <div class="col-12 col-md-6 form-group">
+                <label for="email" class="mb-1" style="font-weight: 600"
+                  >Email</label
+                >
+                <input
+                  type="email"
+                  class="form-control"
+                  id="email"
+                  name="email"
+                  placeholder="Enter email id"
+                  required
+                />
+              </div>
+            </div>
+
+            <!-- Aadhaar + Password -->
+            <div class="row">
+              <div class="col-12 col-md-6 form-group">
+                <label for="aadhaar_no" class="mb-1" style="font-weight: 600"
+                  >Aadhaar No</label
+                >
+                <input
+                  type="text"
+                  class="form-control"
+                  id="aadhaar_no"
+                  name="aadhaar_no"
+                  placeholder="Enter Aadhaar no"
+                />
+              </div>
+              <div class="col-12 col-md-6 form-group">
+                <label for="pwd" class="mb-1" style="font-weight: 600"
+                  >Password</label
+                >
+                <input
+                  type="password"
+                  class="form-control"
+                  id="pwd"
+                  name="pwd"
+                  placeholder="Create password"
+                  required
+                />
+              </div>
+            </div>
+
+            <hr class="my-4" />
+
+            <!-- Buttons -->
+            <div class="d-flex justify-content-end" style="gap: 10px">
+              <button type="reset" class="btn btn-outline-secondary px-4">
+                Reset
+              </button>
+              <button type="submit" class="btn btn-primary px-4">
+                Register
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
-function loadDistrict() {
-  var sel = document.getElementById('state_id');
-  //alert(sel.value)
-  var xhttp = new XMLHttpRequest();
-  xhttp.onreadystatechange = function() {
-    if ( this.status == 200) {
-      document.getElementById("div2").innerHTML =
-      this.responseText;
-    }
-  };
-  xhttp.open("GET", "../myapp/district_list_view?state_id="+sel.value, true);
-  xhttp.send();
-}
-function loadBlock() {
-  var sel = document.getElementById('district_id');
-  //alert('block'+sel.value)
-  var xhttp = new XMLHttpRequest();
-  xhttp.onreadystatechange = function() {
-    if ( this.status == 200) {
-      document.getElementById("div3").innerHTML =
-      this.responseText;
-    }
-  };
-  xhttp.open("GET", "../myapp/block_list_view?district_id="+sel.value, true);
-  xhttp.send();
-}
-function loadPanchayat() {
-  var sel = document.getElementById('block_id');
-  //alert('block'+sel.value)
-  var xhttp = new XMLHttpRequest();
-  xhttp.onreadystatechange = function() {
-    if ( this.status == 200) {
-      document.getElementById("div4").innerHTML =
-      this.responseText;
-    }
-  };
-  xhttp.open("GET", "../myapp/panchayat_list_view?block_id="+sel.value, true);
-  xhttp.send();
-}
+  function loadDistrict() {
+    var sel = document.getElementById("state_id");
+    var xhttp = new XMLHttpRequest();
+    xhttp.onreadystatechange = function () {
+      if (this.readyState === 4 && this.status === 200) {
+        document.getElementById("div2").innerHTML = this.responseText;
+        // reset downstream selects
+        document.getElementById("div3").innerHTML =
+          '<label for="block_id" class="mb-1" style="font-weight:600;">Block</label><select name="block_id" id="block_id" class="form-control" onchange="loadPanchayat()" required><option value="">Select Block</option></select>';
+        document.getElementById("div4").innerHTML =
+          '<label for="panchayat_id" class="mb-1" style="font-weight:600;">Panchayat</label><select name="panchayat_id" id="panchayat_id" class="form-control" required><option value="">Select Panchayat</option></select>';
+      }
+    };
+    xhttp.open(
+      "GET",
+      "../myapp/district_list_view?state_id=" + sel.value,
+      true,
+    );
+    xhttp.send();
+  }
 
+  function loadBlock() {
+    var sel = document.getElementById("district_id");
+    var xhttp = new XMLHttpRequest();
+    xhttp.onreadystatechange = function () {
+      if (this.readyState === 4 && this.status === 200) {
+        document.getElementById("div3").innerHTML = this.responseText;
+        // reset downstream
+        document.getElementById("div4").innerHTML =
+          '<label for="panchayat_id" class="mb-1" style="font-weight:600;">Panchayat</label><select name="panchayat_id" id="panchayat_id" class="form-control" required><option value="">Select Panchayat</option></select>';
+      }
+    };
+    xhttp.open(
+      "GET",
+      "../myapp/block_list_view?district_id=" + sel.value,
+      true,
+    );
+    xhttp.send();
+  }
+
+  function loadPanchayat() {
+    var sel = document.getElementById("block_id");
+    var xhttp = new XMLHttpRequest();
+    xhttp.onreadystatechange = function () {
+      if (this.readyState === 4 && this.status === 200) {
+        document.getElementById("div4").innerHTML = this.responseText;
+      }
+    };
+    xhttp.open(
+      "GET",
+      "../myapp/panchayat_list_view?block_id=" + sel.value,
+      true,
+    );
+    xhttp.send();
+  }
 </script>
-
 {% endblock %}

@@ -1,88 +1,426 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <!-- Required meta tags -->
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <!-- Bootstrap CSS -->
-    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/css/bootstrap.min.css" integrity="sha384-9aIt2nRpC12Uk9gS9baDl411NQApFmC26EwAOH8WgZl5MYYxFfc+NcPb1dKGj7Sk" crossorigin="anonymous">
+  <title>{% block title %}Panchayat Dashboard{% endblock %}</title>
 
-    <title>{% block title %}{% endblock %}</title>
-  </head>
-  <body {% block background %}{% endblock %}>
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
-    <nav class="navbar navbar-expand-lg navbar-light bg-light">
-    <a class="navbar-brand" href="{% url 'panchayat_home'%}"><strong>Panchayat Home</strong></a>
-    <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNavDropdown">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="navbarNavDropdown">
-      <ul class="navbar-nav">
-          <li class="nav-item">
-            <a class="nav-link" href="{%url 'panchayat_news_view'%}">News</a>
-          </li>
-          {% comment %} <li class="nav-item">
-            <a class="nav-link" href="{%url 'panchayat_ward_member_search'%}">Find Members</a>
-          </li> {% endcomment %}
-          
-           <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownMenuLink1" role="button" data-toggle="dropdown">Application</a>
-            <div class="dropdown-menu">
-                <a class="dropdown-item" href="{% url 'panchayat_forms_view'%}">Download Forms</a>
-                <hr>
-                <a class="dropdown-item" href="{% url 'panchayat_pending_applications_view'%}">New Application</a>
-                <a class="dropdown-item" href="{% url 'panchayat_open_applications_view'%}">Track Application</a>
+  <style>
+    body { background: #f5f7fb; }
+    .app-shell { min-height: 100vh; }
 
-                <a class="dropdown-item" href="{% url 'panchayat_close_applications_view'%}">Closed Application</a>
-                <a class="dropdown-item" href="{% url 'panchayat_reject_applications_view'%}">Rejected Application</a>
-                
-              
-              
-              {% comment %} <a class="dropdown-item" href="{% url 'user_ward_covid_view'%}">Ward Covid</a> {% endcomment %}
-            </div>
-          </li>
-        
-          
-          <li class="nav-item">
-            <a class="nav-link" href="{%url 'panchayat_user_messages_view'%}">Messages</a>
-          </li>
+    /* Sidebar */
+    .sidebar { width: 280px; background: #0f172a; }
+    .sidebar .brand {
+      height: 56px; display: flex; align-items: center;
+      padding: 0 1rem; color: #fff; font-weight: 700; letter-spacing: .2px;
+      border-bottom: 1px solid rgba(255,255,255,.08);
+    }
 
-          <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownMenuLink" role="button" data-toggle="dropdown">Ward Members</a>
-            <div class="dropdown-menu">
-              <a class="dropdown-item" href="{%url 'panchayat_ward_member_search'%}">Find Members</a>
-              <hr>
-              <a class="dropdown-item" href="{% url 'panchayat_ward_member_add'%}">Add Ward Members</a>
-              <a class="dropdown-item" href="{% url 'panchayat_ward_member_view'%}">Ward Members</a>
-            </div>
-          </li>
-          <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownMenuLink2" role="button" data-toggle="dropdown">Profile</a>
-            <div class="dropdown-menu">
-                <a class="dropdown-item" href="{% url 'panchayat_panchayat_settings_edit'%}">View Profile</a>
-              <a class="dropdown-item" href="{% url 'panchayat_changepassword'%}">Change Password</a>
-              <a class="dropdown-item" href="{% url 'panchayat_logout'%}">Logout</a>
-            </div>
-          </li>
-      </ul>
-      <ul class="navbar-nav ml-auto">
-        <li class="nav-item">
-            <a class="btn btn-danger" href="{% url 'panchayat_logout'%}">Logout</a>
-          </li>
+    .sidebar .nav-link {
+      color: rgba(255,255,255,.78);
+      border-radius: .75rem;
+      padding: .6rem .75rem;
+    }
+    .sidebar .nav-link:hover { background: rgba(255,255,255,.08); color: #fff; }
+    .sidebar .nav-link.active { background: rgba(255,255,255,.14); color: #fff; }
 
-      </ul>
+    /* Section header buttons */
+    .sidebar .section-btn{
+      width: 100%;
+      text-align: left;
+      color: rgba(255,255,255,.55);
+      font-size: .75rem;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      padding: .5rem .25rem;
+      border: 0;
+      background: transparent;
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+    }
+    .sidebar .section-btn:hover{ color:#fff; }
+
+    /* remove default accordion styles */
+    .sidebar .accordion-item{ background: transparent; border: 0; }
+    .sidebar .accordion-body{ padding: .25rem 0 .75rem; }
+
+    /* Topbar */
+    .topbar { height: 56px; background: #ffffff; border-bottom: 1px solid #e9edf5; }
+    .content-wrap { padding: 1.25rem; }
+
+    /* Mobile sidebar offcanvas width */
+    .offcanvas.sidebar { width: 280px !important; }
+
+    /* Logout fixed bottom */
+    .sidebar-footer{
+      margin-top: auto;
+      padding: 1rem;
+      border-top: 1px solid rgba(255,255,255,.08);
+    }
+  </style>
+</head>
+
+<body {% block background %}{% endblock %}>
+<div class="app-shell d-flex">
+
+  <!-- Desktop Sidebar -->
+  <aside class="sidebar d-none d-lg-flex flex-column">
+    <div class="brand">
+      <i class="bi bi-grid-1x2-fill me-2"></i> Panchayat Dashboard
     </div>
-  </nav>
-   {% block body %}{% endblock %}
 
+    <!-- scrollable menu area -->
+    <div class="p-3 flex-grow-1 overflow-auto">
+      <div class="accordion" id="sidebarAccordion">
 
+        <!-- Navigation (OPEN by default) -->
+        <div class="accordion-item">
+          <button class="section-btn" type="button"
+                  data-bs-toggle="collapse"
+                  data-bs-target="#navSection"
+                  aria-expanded="true"
+                  aria-controls="navSection">
+            Navigation <i class="bi bi-chevron-down"></i>
+          </button>
 
+          <div id="navSection" class="accordion-collapse collapse show"
+               data-bs-parent="#sidebarAccordion">
+            <div class="accordion-body">
+              <a class="nav-link d-flex align-items-center gap-2 mb-1" href="{% url 'panchayat_home' %}">
+                <i class="bi bi-house-door"></i> Home
+              </a>
+              <a class="nav-link d-flex align-items-center gap-2 mb-1" href="{% url 'panchayat_panchayat_settings_edit' %}">
+                <i class="bi bi-building"></i> Profile / Panchayat
+              </a>
+            </div>
+          </div>
+        </div>
 
-    <!-- Optional JavaScript -->
-    <!-- jQuery first, then Popper.js, then Bootstrap JS -->
-    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js" integrity="sha384-DfXdz2htPH0lsSSs5nCTpuj/zy4C+OGpamoFVy38MVBnE+IbbVYUew+OrCXaRkfj" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.0/dist/umd/popper.min.js" integrity="sha384-Q6E9RHvbIyZFJoft+2mJbHaEWldlvI9IOYy5n3zV9zzTtmI3UksdQRVvoxMfooAo" crossorigin="anonymous"></script>
-    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js" integrity="sha384-OgVRvuATP1z7JjHLkuOU7Xw704+h835Lr+6QL9UvYjZE3Ipu6Tp75j7Bh/kR0JKI" crossorigin="anonymous"></script>
-  </body>
+        <!-- News -->
+        <div class="accordion-item">
+          <button class="section-btn" type="button"
+                  data-bs-toggle="collapse"
+                  data-bs-target="#newsSection"
+                  aria-expanded="false"
+                  aria-controls="newsSection">
+            News <i class="bi bi-chevron-down"></i>
+          </button>
+
+          <div id="newsSection" class="accordion-collapse collapse"
+               data-bs-parent="#sidebarAccordion">
+            <div class="accordion-body">
+              <a class="nav-link d-flex align-items-center gap-2 mb-1" href="{% url 'panchayat_news_view' %}">
+                <i class="bi bi-newspaper"></i> News List
+              </a>
+              <!-- Add if you have a news add page -->
+               <a class="nav-link d-flex align-items-center gap-2 mb-1" href="{% url 'panchayat_news_add' %}">
+                <i class="bi bi-plus-circle"></i> Add News
+              </a> 
+            </div>
+          </div>
+        </div>
+
+        <!-- Application -->
+        <div class="accordion-item">
+          <button class="section-btn" type="button"
+                  data-bs-toggle="collapse"
+                  data-bs-target="#appSection"
+                  aria-expanded="false"
+                  aria-controls="appSection">
+            Application <i class="bi bi-chevron-down"></i>
+          </button>
+
+          <div id="appSection" class="accordion-collapse collapse"
+               data-bs-parent="#sidebarAccordion">
+            <div class="accordion-body">
+              <a class="nav-link d-flex align-items-center gap-2 mb-1" href="{% url 'panchayat_forms_view' %}">
+                <i class="bi bi-download"></i> Download Forms
+              </a>
+              <a class="nav-link d-flex align-items-center gap-2 mb-1" href="{% url 'panchayat_pending_applications_view' %}">
+                <i class="bi bi-file-earmark-text"></i> New Applications
+              </a>
+              <a class="nav-link d-flex align-items-center gap-2 mb-1" href="{% url 'panchayat_open_applications_view' %}">
+                <i class="bi bi-clipboard-check"></i> Track Applications
+              </a>
+              <a class="nav-link d-flex align-items-center gap-2 mb-1" href="{% url 'panchayat_close_applications_view' %}">
+                <i class="bi bi-check2-circle"></i> Closed Applications
+              </a>
+              <a class="nav-link d-flex align-items-center gap-2 mb-1" href="{% url 'panchayat_reject_applications_view' %}">
+                <i class="bi bi-x-circle"></i> Rejected Applications
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Messages -->
+        <div class="accordion-item">
+          <button class="section-btn" type="button"
+                  data-bs-toggle="collapse"
+                  data-bs-target="#msgSection"
+                  aria-expanded="false"
+                  aria-controls="msgSection">
+            Messages <i class="bi bi-chevron-down"></i>
+          </button>
+
+          <div id="msgSection" class="accordion-collapse collapse"
+               data-bs-parent="#sidebarAccordion">
+            <div class="accordion-body">
+              <a class="nav-link d-flex align-items-center gap-2 mb-1" href="{% url 'panchayat_user_messages_view' %}">
+                <i class="bi bi-chat-dots"></i> User Messages
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ward Members -->
+        <div class="accordion-item">
+          <button class="section-btn" type="button"
+                  data-bs-toggle="collapse"
+                  data-bs-target="#wardSection"
+                  aria-expanded="false"
+                  aria-controls="wardSection">
+            Ward Members <i class="bi bi-chevron-down"></i>
+          </button>
+
+          <div id="wardSection" class="accordion-collapse collapse"
+               data-bs-parent="#sidebarAccordion">
+            <div class="accordion-body">
+              <a class="nav-link d-flex align-items-center gap-2 mb-1" href="{% url 'panchayat_ward_member_search' %}">
+                <i class="bi bi-search"></i> Find Members
+              </a>
+              <a class="nav-link d-flex align-items-center gap-2 mb-1" href="{% url 'panchayat_ward_member_add' %}">
+                <i class="bi bi-person-plus"></i> Add Member
+              </a>
+              <a class="nav-link d-flex align-items-center gap-2 mb-1" href="{% url 'panchayat_ward_member_view' %}">
+                <i class="bi bi-people"></i> Members List
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Security -->
+        <div class="accordion-item">
+          <button class="section-btn" type="button"
+                  data-bs-toggle="collapse"
+                  data-bs-target="#securitySection"
+                  aria-expanded="false"
+                  aria-controls="securitySection">
+            Security <i class="bi bi-chevron-down"></i>
+          </button>
+
+          <div id="securitySection" class="accordion-collapse collapse"
+               data-bs-parent="#sidebarAccordion">
+            <div class="accordion-body">
+              <a class="nav-link d-flex align-items-center gap-2 mb-1" href="{% url 'panchayat_changepassword' %}">
+                <i class="bi bi-shield-lock"></i> Change Password
+              </a>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Logout fixed bottom -->
+    <div class="sidebar-footer">
+      <a class="btn btn-danger w-100" href="{% url 'panchayat_logout' %}">
+        <i class="bi bi-box-arrow-right me-1"></i> Logout
+      </a>
+    </div>
+  </aside>
+
+  <!-- Mobile Sidebar (Offcanvas) -->
+  <div class="offcanvas offcanvas-start sidebar text-white d-lg-none" tabindex="-1" id="mobileSidebar">
+    <div class="brand">
+      <i class="bi bi-grid-1x2-fill me-2"></i> Panchayat Dashboard
+      <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="offcanvas"></button>
+    </div>
+
+    <!-- scrollable menu area -->
+    <div class="p-3 flex-grow-1 overflow-auto">
+      <div class="accordion" id="sidebarAccordionMobile">
+
+        <!-- Navigation (OPEN) -->
+        <div class="accordion-item">
+          <button class="section-btn" type="button"
+                  data-bs-toggle="collapse"
+                  data-bs-target="#navSectionM"
+                  aria-expanded="true"
+                  aria-controls="navSectionM">
+            Navigation <i class="bi bi-chevron-down"></i>
+          </button>
+
+          <div id="navSectionM" class="accordion-collapse collapse show"
+               data-bs-parent="#sidebarAccordionMobile">
+            <div class="accordion-body">
+              <a class="nav-link d-flex align-items-center gap-2 mb-1 text-white" href="{% url 'panchayat_home' %}">
+                <i class="bi bi-house-door"></i> Home
+              </a>
+              <a class="nav-link d-flex align-items-center gap-2 mb-1 text-white" href="{% url 'panchayat_panchayat_settings_edit' %}">
+                <i class="bi bi-building"></i> Profile / Panchayat
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- News -->
+        <div class="accordion-item">
+          <button class="section-btn" type="button" data-bs-toggle="collapse" data-bs-target="#newsSectionM">
+            News <i class="bi bi-chevron-down"></i>
+          </button>
+          <div id="newsSectionM" class="accordion-collapse collapse" data-bs-parent="#sidebarAccordionMobile">
+            <div class="accordion-body">
+              <a class="nav-link d-flex align-items-center gap-2 mb-1 text-white" href="{% url 'panchayat_news_view' %}">
+                <i class="bi bi-newspaper"></i> News List
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Application -->
+        <div class="accordion-item">
+          <button class="section-btn" type="button" data-bs-toggle="collapse" data-bs-target="#appSectionM">
+            Application <i class="bi bi-chevron-down"></i>
+          </button>
+          <div id="appSectionM" class="accordion-collapse collapse" data-bs-parent="#sidebarAccordionMobile">
+            <div class="accordion-body">
+              <a class="nav-link d-flex align-items-center gap-2 mb-1 text-white" href="{% url 'panchayat_forms_view' %}">
+                <i class="bi bi-download"></i> Download Forms
+              </a>
+              <a class="nav-link d-flex align-items-center gap-2 mb-1 text-white" href="{% url 'panchayat_pending_applications_view' %}">
+                <i class="bi bi-file-earmark-text"></i> New Applications
+              </a>
+              <a class="nav-link d-flex align-items-center gap-2 mb-1 text-white" href="{% url 'panchayat_open_applications_view' %}">
+                <i class="bi bi-clipboard-check"></i> Track Applications
+              </a>
+              <a class="nav-link d-flex align-items-center gap-2 mb-1 text-white" href="{% url 'panchayat_close_applications_view' %}">
+                <i class="bi bi-check2-circle"></i> Closed Applications
+              </a>
+              <a class="nav-link d-flex align-items-center gap-2 mb-1 text-white" href="{% url 'panchayat_reject_applications_view' %}">
+                <i class="bi bi-x-circle"></i> Rejected Applications
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Messages -->
+        <div class="accordion-item">
+          <button class="section-btn" type="button" data-bs-toggle="collapse" data-bs-target="#msgSectionM">
+            Messages <i class="bi bi-chevron-down"></i>
+          </button>
+          <div id="msgSectionM" class="accordion-collapse collapse" data-bs-parent="#sidebarAccordionMobile">
+            <div class="accordion-body">
+              <a class="nav-link d-flex align-items-center gap-2 mb-1 text-white" href="{% url 'panchayat_user_messages_view' %}">
+                <i class="bi bi-chat-dots"></i> User Messages
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ward Members -->
+        <div class="accordion-item">
+          <button class="section-btn" type="button" data-bs-toggle="collapse" data-bs-target="#wardSectionM">
+            Ward Members <i class="bi bi-chevron-down"></i>
+          </button>
+          <div id="wardSectionM" class="accordion-collapse collapse" data-bs-parent="#sidebarAccordionMobile">
+            <div class="accordion-body">
+              <a class="nav-link d-flex align-items-center gap-2 mb-1 text-white" href="{% url 'panchayat_ward_member_search' %}">
+                <i class="bi bi-search"></i> Find Members
+              </a>
+              <a class="nav-link d-flex align-items-center gap-2 mb-1 text-white" href="{% url 'panchayat_ward_member_add' %}">
+                <i class="bi bi-person-plus"></i> Add Member
+              </a>
+              <a class="nav-link d-flex align-items-center gap-2 mb-1 text-white" href="{% url 'panchayat_ward_member_view' %}">
+                <i class="bi bi-people"></i> Members List
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Security -->
+        <div class="accordion-item">
+          <button class="section-btn" type="button" data-bs-toggle="collapse" data-bs-target="#securitySectionM">
+            Security <i class="bi bi-chevron-down"></i>
+          </button>
+          <div id="securitySectionM" class="accordion-collapse collapse" data-bs-parent="#sidebarAccordionMobile">
+            <div class="accordion-body">
+              <a class="nav-link d-flex align-items-center gap-2 mb-1 text-white" href="{% url 'panchayat_changepassword' %}">
+                <i class="bi bi-shield-lock"></i> Change Password
+              </a>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Logout fixed bottom (mobile) -->
+    <div class="sidebar-footer">
+      <a class="btn btn-danger w-100" href="{% url 'panchayat_logout' %}">
+        <i class="bi bi-box-arrow-right me-1"></i> Logout
+      </a>
+    </div>
+  </div>
+
+  <!-- Main Area -->
+  <div class="flex-grow-1 d-flex flex-column">
+
+    <!-- Topbar -->
+    <header class="topbar d-flex align-items-center px-3">
+      <button class="btn btn-outline-secondary d-lg-none me-2"
+              data-bs-toggle="offcanvas"
+              data-bs-target="#mobileSidebar"
+              aria-controls="mobileSidebar">
+        <i class="bi bi-list"></i>
+      </button>
+
+      <div class="fw-semibold">Panchayat Panel</div>
+
+      <div class="ms-auto d-flex align-items-center gap-2">
+        <span class="text-muted small d-none d-md-inline">
+          {{ request.session.user_name|default:"Panchayat" }}
+        </span>
+        <a class="btn btn-sm btn-outline-danger" href="{% url 'panchayat_logout' %}">Logout</a>
+      </div>
+    </header>
+
+    <!-- Content -->
+    <main class="content-wrap flex-grow-1">
+      {% block body %}{% endblock %}
+    </main>
+
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Optional: auto-open the section that has .active link -->
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const activeLink = document.querySelector(".sidebar.d-none.d-lg-flex .nav-link.active");
+    if (activeLink) {
+      const collapseEl = activeLink.closest(".accordion-collapse");
+      if (collapseEl && !collapseEl.classList.contains("show")) {
+        new bootstrap.Collapse(collapseEl, { toggle: true });
+      }
+    }
+
+    const activeLinkM = document.querySelector("#mobileSidebar .nav-link.active");
+    if (activeLinkM) {
+      const collapseElM = activeLinkM.closest(".accordion-collapse");
+      if (collapseElM && !collapseElM.classList.contains("show")) {
+        new bootstrap.Collapse(collapseElM, { toggle: true });
+      }
+    }
+  });
+</script>
+</body>
 </html>

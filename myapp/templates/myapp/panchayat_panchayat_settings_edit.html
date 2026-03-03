@@ -1,184 +1,155 @@
-{% extends 'myapp/admin_base.html' %}
+{% extends 'myapp/panchayat_base.html' %}
 {% load static %}
 
 {% block title %}Block Panchayat Details Update{% endblock %}
 
 {% block body %}
+<style>
+  .page-title {
+    font-weight: 600;
+    letter-spacing: .2px;
+  }
+  .card {
+    border: 1px solid #eef2f7 !important;
+  }
+  .card-header-lite {
+    font-weight: 600;
+    font-size: .95rem;
+  }
+  .section-title {
+    font-weight: 600;
+    font-size: .95rem;
+  }
+</style>
 
-<div class="container">
+<div class="container-fluid">
+  <div class="row justify-content-center">
+    <div class="col-12 col-lg-10 col-xl-8">
 
-<div class="row justify-content-center">
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <div>
+          <div class="page-title">Edit Block Panchayat</div>
+          <div class="text-muted small">Update panchayat and office contact details</div>
+        </div>
+        <a href="javascript:history.back()" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-arrow-left me-1"></i> Back
+        </a>
+      </div>
 
-<div class="col-lg-8">
+      <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-body p-4">
 
-<div class="dashboard-card">
+          {% if msg %}
+            <div class="alert alert-info rounded-3 mb-3" role="alert">
+              {{ msg }}
+            </div>
+          {% endif %}
 
-<h4 class="text-center mb-4">
-<i class="fa-solid fa-pen-to-square mr-2"></i>
-Edit Block Panchayat
-</h4>
+          <form role="form" name="frm" action="{% url 'admin_panchayat_settings_edit' %}" method="post">
+            {% csrf_token %}
 
-<form role="form" name="frm"
-action="{% url 'admin_panchayat_settings_edit'%}"
-method="post">
+            <input type="hidden" name="block_id" value="{{ block_id }}">
+            <input type="hidden" name="s_id" value="{{ s_id }}">
 
-{% csrf_token %}
+            <!-- Panchayat Info -->
+            <div class="d-flex align-items-center justify-content-between">
+              <h6 class="mb-0 section-title">Panchayat Information</h6>
+            </div>
+            <hr class="mt-2 mb-3">
 
-<input type="hidden" name="block_id" value="{{block_id}}">
-<input type="hidden" name="s_id" value="{{s_id}}">
+            <div class="row g-3">
+              <div class="col-12 col-md-6">
+                <label class="form-label">Block Panchayat Name</label>
+                <input class="form-control" type="text" name="panchayat_name" value="{{ pd.panchayat_name }}" required>
+              </div>
 
-<div class="form-row">
+              <div class="col-12 col-md-6">
+                <label class="form-label">Panchayat Code</label>
+                <input class="form-control" type="text" name="panchayat_code" value="{{ pd.panchayat_code }}" required>
+              </div>
 
-<div class="form-group col-md-6">
-<label>Block Panchayat Name</label>
-<input class="form-control"
-type="text"
-name="panchayat_name"
-value="{{pd.panchayat_name}}"
-required>
+              <div class="col-12">
+                <label class="form-label">Address</label>
+                <textarea class="form-control" name="addr" rows="3" required>{{ pd.addr }}</textarea>
+              </div>
+
+              <div class="col-12 col-md-6">
+                <label class="form-label">Pincode</label>
+                <input class="form-control" type="text" name="pin" value="{{ pd.pin }}" required>
+              </div>
+
+              <div class="col-12 col-md-6">
+                <label class="form-label">No. of Wards</label>
+                <input class="form-control" type="text" name="ward_count" value="{{ pd.ward_count }}" required>
+              </div>
+            </div>
+
+            <hr class="my-4">
+
+            <!-- President -->
+            <div class="d-flex align-items-center justify-content-between">
+              <h6 class="mb-0 section-title">President Details</h6>
+            </div>
+            <hr class="mt-2 mb-3">
+
+            <div class="row g-3">
+              <div class="col-12 col-md-4">
+                <label class="form-label">Name</label>
+                <input class="form-control" type="text" name="pre_name" value="{{ pd.pre_name }}" required>
+              </div>
+
+              <div class="col-12 col-md-4">
+                <label class="form-label">Contact</label>
+                <input class="form-control" type="text" name="pre_contact" value="{{ pd.pre_contact }}" required>
+              </div>
+
+              <div class="col-12 col-md-4">
+                <label class="form-label">Email</label>
+                <input class="form-control" type="email" name="pre_email" value="{{ pd.pre_email }}" required>
+              </div>
+            </div>
+
+            <hr class="my-4">
+
+            <!-- Secretary -->
+            <div class="d-flex align-items-center justify-content-between">
+              <h6 class="mb-0 section-title">Secretary Details</h6>
+            </div>
+            <hr class="mt-2 mb-3">
+
+            <div class="row g-3">
+              <div class="col-12 col-md-4">
+                <label class="form-label">Name</label>
+                <input class="form-control" type="text" name="sec_name" value="{{ pd.sec_name }}" required>
+              </div>
+
+              <div class="col-12 col-md-4">
+                <label class="form-label">Contact</label>
+                <input class="form-control" type="text" name="sec_contact" value="{{ pd.sec_contact }}" required>
+              </div>
+
+              <div class="col-12 col-md-4">
+                <label class="form-label">Email</label>
+                <input class="form-control" type="email" name="sec_email" value="{{ pd.sec_email }}" required>
+              </div>
+            </div>
+
+            <hr class="my-4">
+
+            <!-- Buttons -->
+            <div class="d-flex flex-column flex-sm-row gap-2 justify-content-end">
+              <button type="reset" class="btn btn-outline-secondary px-4">Clear</button>
+              <button type="submit" class="btn btn-success px-4">
+                <i class="bi bi-floppy me-1"></i> Update
+              </button>
+            </div>
+
+          </form>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
 </div>
-
-<div class="form-group col-md-6">
-<label>Panchayat Code</label>
-<input class="form-control"
-type="text"
-name="panchayat_code"
-value="{{pd.panchayat_code}}"
-required>
-</div>
-
-</div>
-
-
-<div class="form-group">
-<label>Address</label>
-<textarea class="form-control"
-name="addr"
-rows="3"
-required>{{pd.addr}}</textarea>
-</div>
-
-
-<div class="form-row">
-
-<div class="form-group col-md-6">
-<label>Pincode</label>
-<input class="form-control"
-type="text"
-name="pin"
-value="{{pd.pin}}"
-required>
-</div>
-
-<div class="form-group col-md-6">
-<label>No. of Wards</label>
-<input class="form-control"
-type="text"
-name="ward_count"
-value="{{pd.ward_count}}"
-required>
-</div>
-
-</div>
-
-
-<hr>
-
-<h5 class="mb-3">President Details</h5>
-
-<div class="form-row">
-
-<div class="form-group col-md-4">
-<label>Name</label>
-<input class="form-control"
-type="text"
-name="pre_name"
-value="{{pd.pre_name}}"
-required>
-</div>
-
-<div class="form-group col-md-4">
-<label>Contact</label>
-<input class="form-control"
-type="text"
-name="pre_contact"
-value="{{pd.pre_contact}}"
-required>
-</div>
-
-<div class="form-group col-md-4">
-<label>Email</label>
-<input class="form-control"
-type="email"
-name="pre_email"
-value="{{pd.pre_email}}"
-required>
-</div>
-
-</div>
-
-
-<h5 class="mb-3">Secretary Details</h5>
-
-<div class="form-row">
-
-<div class="form-group col-md-4">
-<label>Name</label>
-<input class="form-control"
-type="text"
-name="sec_name"
-value="{{pd.sec_name}}"
-required>
-</div>
-
-<div class="form-group col-md-4">
-<label>Contact</label>
-<input class="form-control"
-type="text"
-name="sec_contact"
-value="{{pd.sec_contact}}"
-required>
-</div>
-
-<div class="form-group col-md-4">
-<label>Email</label>
-<input class="form-control"
-type="email"
-name="sec_email"
-value="{{pd.sec_email}}"
-required>
-</div>
-
-</div>
-
-
-<div class="text-center mt-4">
-
-<button type="submit" class="btn btn-success px-4 mr-2">
-<i class="fa-solid fa-floppy-disk mr-1"></i>
-Update
-</button>
-
-<button type="reset" class="btn btn-secondary px-4">
-Clear
-</button>
-
-</div>
-
-</form>
-
-{% if msg %}
-<div class="alert alert-info text-center mt-4">
-{{msg}}
-</div>
-{% endif %}
-
-</div>
-
-</div>
-
-</div>
-
-</div>
-
 {% endblock %}

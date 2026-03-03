@@ -1,20 +1,60 @@
-{% extends 'myapp/ward_base.html' %}
+{% extends 'myapp/panchayat_base.html' %}
 {% load static %}
 {% block title %}Ward Member Search{% endblock %}
+
 {% block body %}
-<center>
-    <h2><font color="#366092">Memeber Search</font></h2>
-    <div class="container">
-    <form name="frm"  role="form" action="{% url 'ward_member_search' %}" method="post">
-            {% csrf_token %}
-            <div class="form-group">
-                <label for="query">Member Name</label>
-                <input class="form-control" type="text" name="query" placeholder="Member Name" id="query">
+<div class="container-fluid">
+  <div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-6 col-xl-5">
+
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <h4 class="mb-0 fw-semibold">Member Search</h4>
+        <span class="text-muted small">Search by name or ward</span>
+      </div>
+
+      <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-body p-4">
+
+          {% if msg %}
+            <div class="alert alert-info rounded-3 mb-3" role="alert">
+              {{ msg }}
             </div>
-        <button type="submit" class="btn btn-info" id="bt" name="bt">Search</button>
-        <button type="reset" class="btn btn-info" id="rt" name="rt">Reset</button>
-        {{msg}}
-        </form>
+          {% endif %}
+
+          <form name="frm" role="form" action="{% url 'panchayat_ward_member_search' %}" method="post">
+            {% csrf_token %}
+
+            <div class="mb-3">
+              <label for="query" class="form-label">Query</label>
+              <input
+                class="form-control"
+                type="text"
+                name="query"
+                id="query"
+                placeholder="Enter member name or ward number"
+                required
+              >
+              <div class="form-text">
+                Example: <span class="text-muted">"Rahul"</span> or <span class="text-muted">"Ward 3"</span>
+              </div>
+            </div>
+
+            <hr class="my-4">
+
+            <div class="d-flex justify-content-end gap-2">
+              <button type="reset" class="btn btn-outline-secondary px-4" id="rt" name="rt">
+                Reset
+              </button>
+              <button type="submit" class="btn btn-primary px-4" id="bt" name="bt">
+                Search
+              </button>
+            </div>
+
+          </form>
+        </div>
+      </div>
+
     </div>
-</center>
+  </div>
+</div>
 {% endblock %}

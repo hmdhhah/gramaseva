@@ -1,8 +1,13 @@
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 
 # Create your views here.
 from django.db.models import Max
 from .models import user_login
+
+from django.db.models import Count
+from .models import user_details, panchayat_applications, panchayat_user_messages, ward_user_messages
+from .models import ward_member_details, panchayat_news, ward_news
+from .models import state_settings, district_settings, block_settings, panchayat_settings
 
 def index(request):
     return render(request, './myapp/index.html')
@@ -72,22 +77,18 @@ def admin_login(request):
     if request.method == 'POST':
         un = request.POST.get('un')
         pwd = request.POST.get('pwd')
-        #print(un,pwd)
-        #query to select a record based on a condition
+
         ul = user_login.objects.filter(uname=un, passwd=pwd, u_type='admin')
 
         if len(ul) == 1:
             request.session['user_name'] = ul[0].uname
             request.session['user_id'] = ul[0].id
-            return render(request,'./myapp/admin_home.html')
+            return redirect('admin_home')   # ✅ here
         else:
             msg = '<h1> Invalid Uname or Password !!!</h1>'
-            context ={ 'msg1':msg }
-            return render(request, './myapp/admin_login.html',context)
+            return render(request, './myapp/admin_login.html', {'msg1': msg})
     else:
-        msg = ''
-        context ={ 'msg1':msg }
-        return render(request, './myapp/admin_login.html',context)
+        return render(request, './myapp/admin_login.html', {'msg1': ''})
 
 
 def admin_home(request):
@@ -97,7 +98,13 @@ def admin_home(request):
     except:
         return admin_login(request)
     else:
-        return render(request,'./myapp/admin_home.html')
+        context = {
+            "state_count": state_settings.objects.count(),
+            "district_count": district_settings.objects.count(),
+            "block_count": block_settings.objects.count(),
+            "panchayat_count": panchayat_settings.objects.count(),
+        }
+        return render(request, './myapp/admin_home.html', context)
 
 
 def admin_logout(request):
@@ -626,11 +633,79 @@ def user_login_check(request):
     else:
         return render(request, 'myapp/user_login.html')
 
-def user_home(request):
 
-    context = {'uname':request.session['user_name']}
-    return render(request,'./myapp/user_home.html',context)
-    #send_mail("heoo", "hai", 'snehadavisk@gmail.com')
+def user_home(request):
+    uname = request.session.get('user_name', '')
+
+    panchayat_news_list = []
+    ward_news_list = []
+
+    # analytics defaults
+    analytics = {
+        "ward_member_count": 0,
+        "applications_total": 0,
+        "applications_pending": 0,
+        "applications_open": 0,
+        "applications_close": 0,
+        "applications_reject": 0,
+        "panchayat_messages_count": 0,
+        "ward_messages_count": 0,
+        "news_total": 0,
+    }
+
+    try:
+        user_id = int(request.session['user_id'])
+        ud = user_details.objects.get(user_id=user_id)
+
+        # Latest news
+        panchayat_news_list = panchayat_news.objects.filter(
+            panchayat_id=ud.panchayat_id
+        ).order_by('-id')[:5]
+
+        ward_news_list = ward_news.objects.filter(
+            panchayat_id=ud.panchayat_id,
+            ward_no=ud.ward_no
+        ).order_by('-id')[:5]
+
+        # Analytics
+        analytics["ward_member_count"] = ward_member_details.objects.filter(
+            panchayat_id=ud.panchayat_id,
+            ward_no=ud.ward_no
+        ).count()
+
+        app_qs = panchayat_applications.objects.filter(panchayat_id=ud.panchayat_id)
+        analytics["applications_total"] = app_qs.count()
+        analytics["applications_pending"] = app_qs.filter(status='pending').count()
+        analytics["applications_open"] = app_qs.filter(status='open').count()
+        analytics["applications_close"] = app_qs.filter(status='close').count()
+        analytics["applications_reject"] = app_qs.filter(status='reject').count()
+
+        analytics["panchayat_messages_count"] = panchayat_user_messages.objects.filter(
+            panchayat_id=ud.panchayat_id,
+            user_id=user_id
+        ).count()
+
+        analytics["ward_messages_count"] = ward_user_messages.objects.filter(
+            panchayat_id=ud.panchayat_id,
+            user_id=user_id
+        ).count()
+
+        analytics["news_total"] = (
+            panchayat_news.objects.filter(panchayat_id=ud.panchayat_id).count()
+            + ward_news.objects.filter(panchayat_id=ud.panchayat_id).count()
+        )
+
+    except Exception as e:
+        # keep defaults if any issue
+        pass
+
+    context = {
+        "uname": uname,
+        "panchayat_news_list": panchayat_news_list,
+        "ward_news_list": ward_news_list,
+        "analytics": analytics,
+    }
+    return render(request, "./myapp/user_home.html", context)
 
 def user_details_add(request):
     if request.method == 'POST':
@@ -676,43 +751,51 @@ def user_details_add(request):
         return render(request, 'myapp/user_details_add.html',context)
 
 def user_details_edit(request):
+    user_id = int(request.session['user_id'])
+    ud = user_details.objects.get(user_id=user_id)
+
+    # helper to build location names
+    def build_location(ud):
+        state_obj = state_settings.objects.filter(id=ud.state_id).first()
+        district_obj = district_settings.objects.filter(id=ud.district_id).first()
+        panchayat_obj = panchayat_settings.objects.filter(id=ud.panchayat_id).first()
+
+        block_obj = None
+        if panchayat_obj:
+            block_obj = block_settings.objects.filter(id=panchayat_obj.block_id).first()
+
+        return {
+            "state": (state_obj.state_name if state_obj else "-"),
+            "district": (district_obj.district_name if district_obj else "-"),
+            "block": (block_obj.block_name if block_obj else "-"),
+            "panchayat": (panchayat_obj.panchayat_name if panchayat_obj else "-"),
+        }
+
     if request.method == 'POST':
-
-        fname = request.POST.get('fname')
-        lname = request.POST.get('lname')
-        gender = request.POST.get('gender')
-        dob = request.POST.get('dob')
-        addr = request.POST.get('addr')
-        pin = request.POST.get('pin')
-        email = request.POST.get('email')
-        contact = request.POST.get('contact')
-
-
-
-        user_id = int(request.session['user_id'])
-
-        ud = user_details.objects.get(user_id=user_id)
-        ud.fname = fname
-        ud.lname = lname
-        ud.gender = gender
-        ud.dob = dob
-        ud.addr = addr
-        ud.pin = pin
-        ud.contact = contact
-        ud.email = email
+        ud.fname = request.POST.get('fname')
+        ud.lname = request.POST.get('lname')
+        ud.gender = request.POST.get('gender')
+        ud.dob = request.POST.get('dob')
+        ud.addr = request.POST.get('addr')
+        ud.pin = request.POST.get('pin')
+        ud.contact = request.POST.get('contact')
+        ud.email = request.POST.get('email')
         ud.save()
 
-        print(user_id)
-        context = {'msg': 'User Details Updated','ud':ud}
-        return render(request, 'myapp/user_details_edit.html',context)
+        context = {
+            'msg': 'User Details Updated',
+            'ud': ud,
+            'location': build_location(ud),
+        }
+        return render(request, 'myapp/user_details_edit.html', context)
 
     else:
-        user_id = int(request.session['user_id'])
-
-        ud = user_details.objects.get(user_id=user_id)
-
-        context = {'ud': ud, 'msg': ''}
-        return render(request, 'myapp/user_details_edit.html',context)
+        context = {
+            'ud': ud,
+            'msg': '',
+            'location': build_location(ud),
+        }
+        return render(request, 'myapp/user_details_edit.html', context)
 
 
 def user_changepassword(request):
