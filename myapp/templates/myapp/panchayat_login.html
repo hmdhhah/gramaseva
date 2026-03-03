@@ -1,0 +1,62 @@
+{% extends 'myapp/base.html' %}
+{% load static %}
+
+{% block title %}Panchayat Admin Login{% endblock %}
+
+{% block body %}
+<section style="min-height:100vh; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#e6f4ef,#e0f2fe); padding-top:120px;">
+
+
+<div class="login-wrapper">
+
+  <div class="login-card">
+
+    <h3 class="login-title">Panchayat Admin Portal</h3>
+
+    {% if msg1 %}
+      <div class="alert alert-primary text-center">
+        {% autoescape off %}{{ msg1 }}{% endautoescape %}
+      </div>
+    {% endif %}
+
+    <form method="post" action="{% url 'panchayat_login' %}">
+      {% csrf_token %}
+
+
+      <!-- Username -->
+      <div class="form-group">
+        <label>Username</label>
+        <input class="form-control"
+               type="text"
+               name="un"
+               required>
+      </div>
+
+      <!-- Password -->
+      <div class="form-group">
+        <label>Password</label>
+        <input class="form-control"
+               type="password"
+               name="pwd"
+               required>
+      </div>
+
+      <!-- Buttons -->
+      <button type="submit"
+              class="gradient-btn btn btn-block mt-4">
+        Login
+      </button>
+
+      <button type="reset"
+              class="btn btn-outline-secondary btn-block mt-2">
+        Reset
+      </button>
+
+    </form>
+
+  </div>
+
+</div>
+</section>
+
+{% endblock %}

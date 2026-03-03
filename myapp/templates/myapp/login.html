@@ -1,0 +1,70 @@
+{% comment %} {% extends 'myapp/base.html' %} {% block title %}{{ role|title }} Login{%
+endblock %} {% block body %}
+
+<div class="login-wrapper">
+  <div class="login-card">
+    <h3 class="login-title">{{ role|title }} Login</h3>
+
+    {% if msg %}
+    <div class="alert alert-danger text-center">{{ msg }}</div>
+    {% endif %}
+
+    <form method="post">
+      {% csrf_token %}
+
+      <div class="form-group">
+        {% if role == "user" or role == "employer" %}
+
+        <label>Email Address</label>
+        <input type="email" class="form-control" name="un" required />
+
+        {% else %}
+
+        <label>Username</label>
+        <input type="text" class="form-control" name="un" required />
+
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" class="form-control" name="pwd" required />
+      </div>
+
+      <!-- CAPTCHA only for certain roles -->
+      {% if show_captcha %}
+      <div class="captcha-box mt-3">
+        <img
+          id="captcha-image"
+          src="{% url 'captcha_image' %}?r={{ random }}"
+          height="50"
+        />
+
+        <button type="button" class="btn btn-light" onclick="reloadCaptcha()">
+          🔁
+        </button>
+
+        <input
+          type="text"
+          class="form-control"
+          name="captcha"
+          placeholder="Enter CAPTCHA"
+          required
+          style="max-width: 180px"
+        />
+      </div>
+      {% endif %}
+
+      <button class="btn gradient-btn btn-block mt-3">Login</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  function reloadCaptcha() {
+    document.getElementById("captcha-image").src =
+      "{% url 'captcha_image' %}?r=" + Math.random();
+  }
+</script>
+
+{% endblock %} {% endcomment %}

@@ -1,0 +1,61 @@
+
+{% extends 'myapp/user_base.html' %}
+{% load static %}
+{% block title %}
+Certificate
+{% endblock %}
+{% block body %}
+<center>
+    <h2><font color="#366092">Certificate</font></h2>
+    <div class="container">
+         {% if msg %}
+		<div class="alert alert-warning alert-dismissible fade show" role="alert">
+  			<strong>{{msg}}..!</strong>
+  			<button type="button" class="close" data-dismiss="alert" aria-label="Close">
+    			<span aria-hidden="true">&times;</span>
+  			</button>
+		</div>
+		{% endif %}
+
+    <form name="frm" action="" method="post" role="form">
+            {% csrf_token %}
+        <table class="table table-striped table-bordered">
+
+        <tr>
+            <th>Sl.No</th>
+            <th>Record File</th>
+            <th>Date/Time</th>
+            <th>Action</th>
+        </tr>
+        {% for dl in data_list %}
+        <tr class="info ">
+            <td class="num"></td>
+
+            <!-- <td>{{ p.id }}</td> -->
+             
+            <td>{{dl.file_path }}</td>
+            <td>{{dl.dt }}/{{dl.tm }}</td>
+            <td>
+                <a class="btn btn-primary" href="../static/myapp/media/{{dl.file_path }}">Download</a>
+            
+                <!-- <a class="btn btn-danger mt-1" href="../police_crime_data_delete?id={{dl.id}}&pc_id={{pc_id}}">Delete</a> -->
+            </td>
+        </tr>
+        {% endfor %}
+        </table>
+        <!-- {{msg}} -->
+        <br/>
+        {% comment %} <a href="../panchayat_applications_certificate_add?p_a_id={{p_a_id}}" class="btn btn-primary">Add Certificate</a> {% endcomment %}
+    </form>
+    </div>
+</center>
+<style>
+  table {
+    counter-reset: rowNumber;
+  }
+  td.num::before {
+    counter-increment: rowNumber;
+    content: counter(rowNumber);
+  }
+</style>
+{% endblock %}

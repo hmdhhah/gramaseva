@@ -1,0 +1,17 @@
+{% extends 'myapp/panchayat_base.html' %}
+{% load static %}
+{% block background %}{% endblock %}
+{% block body %}
+<center>
+    <h1>Welcome Panchayat Admin</h1>
+    <img src="{% static './myapp/images/grama.jpg' %}" width="600" height="400">
+     {% if msg %}
+		<div class="alert alert-warning alert-dismissible fade show" role="alert">
+  			<strong>{{msg}}..!</strong>
+  			<button type="button" class="close" data-dismiss="alert" aria-label="Close">
+    			<span aria-hidden="true">&times;</span>
+  			</button>
+		</div>
+		{% endif %}
+</center>
+{% endblock %}

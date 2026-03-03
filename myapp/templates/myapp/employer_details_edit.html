@@ -1,0 +1,41 @@
+{% extends 'myapp/employer_base.html' %}
+{% load static %}
+{% block title %}Employer Details{% endblock %}
+{% block body %}
+<center>
+    <h2>Employer Details</h2>
+	<div class="container">
+    <form role="form" name="frm" action="{% url 'employer_details_edit' %}" method="post">
+        {% csrf_token %}
+        <div class="form-group">
+			<label for="fname">Name</label>
+	        <input class="form-control" type="text"  id="fname" name="fname" value="{{ed.fname}}" required="required">
+			<input class="form-control" type="text"  id="lname" name="lname" value="{{ed.lname}}" required="required">
+		</div>
+	   
+
+		<div class="form-group">
+			<label >Company Name</label>
+	        <input type="text"  class="form-control" id="company_name" name="company_name" value="{{ed.company_name}}" placeholder="Enter company_name">
+		</div>
+		<div class="form-group">
+			<label >Contact</label>
+	    <textarea  class="form-control" id="descp" name="descp">{{ed.descp}}</textarea>
+		</div>
+		<div class="form-group">
+			<label for="contact">Contact</label>
+	        <input type="text"  class="form-control" id="contact" name="contact" value="{{ed.contact}}" placeholder="Enter contact">
+		</div>
+		<div class="form-group">
+			<label for="email">Email</label>
+	        <input type="email" class="form-control" id="email" name="email" value="{{ed.email}}" placeholder="Enter email id"></td>
+		</div>
+		<button type="submit" class="btn btn-info" id="bt" name="bt">Update</button>
+        <button type="reset" class="btn btn-info" id="rt" name="rt">Reset</button>
+	    </table>
+    </form>
+	{{msg}}
+	</div>
+</center>
+
+{% endblock %}

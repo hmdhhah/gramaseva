@@ -1,0 +1,45 @@
+
+<!DOCTYPE html>
+{% extends 'myapp/user_base.html' %}
+{% load static %}
+{% block title %}
+Application Details
+{% endblock %}
+{% block body %}
+<center>
+    
+    <h2><font color="#366092">Application Details</font></h2>
+    <div class="container"> 
+        {% if msg %}
+		<div class="alert alert-warning alert-dismissible fade show" role="alert">
+  			<strong>{{msg}}..!</strong>
+  			<button type="button" class="close" data-dismiss="alert" aria-label="Close">
+    			<span aria-hidden="true">&times;</span>
+  			</button>
+		</div>
+		{% endif %}
+    <form name="frm" action="{% url 'user_panchayat_applications_add' %}" method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="hidden"  class="form-control" id="case_id" name="case_id" value="{{case_id}}" required> 
+        <div class="form-group mt-2">
+			<label>Form</label>
+	    	<select  class="form-control" id="form_id" name="form_id" required>
+				{% for fl_obj in form_list %}
+				<option value="{{fl_obj.id}}">{{fl_obj.form_name}}</option>
+				{% endfor %}
+			</select>
+		</div>
+        
+        <div class="form-group mt-2">
+            <label>Scanned File</label>
+	        <input type="file" name="document" class="form-control" >
+        </div>
+	    <div class="form-group mt-2">
+            <button type="submit" class="btn btn-primary" >Submit</button>
+        </div>
+	    
+		<!-- {{msg}} -->
+    </form>
+    </div>
+</center>
+{% endblock %}

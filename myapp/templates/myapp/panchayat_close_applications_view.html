@@ -1,0 +1,128 @@
+
+{% extends 'myapp/panchayat_base.html' %}
+{% load static %}
+{% block title %}
+Closed Application Details
+{% endblock %}
+{% block body %}
+<center>
+    <h2><font color="#366092">Closed Application Details</font></h2>
+    <div class="container">
+         {% if msg %}
+		<div class="alert alert-warning alert-dismissible fade show" role="alert">
+  			<strong>{{msg}}..!</strong>
+  			<button type="button" class="close" data-dismiss="alert" aria-label="Close">
+    			<span aria-hidden="true">&times;</span>
+  			</button>
+		</div>
+		{% endif %}
+
+    <form name="frm" action="" method="post" role="form">
+            {% csrf_token %}
+        <table class="table table-striped table-bordered">
+
+        <tr class="text-center">
+            <th>Sl.No</th>
+            <th>User Details</th>
+            <th>Form Name</th>
+            <th>Application File</th>
+            <th>Date/Time</th>
+            <th>Status</th>
+            <th>Action</th>
+        </tr>
+        {% for al in application_list %}
+        <tr class="info ">
+            <td class="num"></td>
+            <td>
+              {% for ud in ud_list %}
+              
+              {% if ud.user_id == al.user_id %}
+                {{ud.fname}} {{ud.lname}}
+                <br>
+                <!-- Button trigger modal -->
+                <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#presidentModal{{pd.id}}">
+                    More
+                </button>
+
+                <!-- Modal -->
+                <div class="modal fade" id="presidentModal{{pd.id}}" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="exampleModalLabel">President Details</h5>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                <table class="table">
+                                    <tr><th>First Name</th><td>{{ ud.fname }}</td>
+                                    <th>Last Name</th><td>{{ ud.lname }}</td></tr>
+                                    <tr><th>Gender</th><td>{{ ud.gender }}</td>
+                                    <th>DOB</th><td>{{ ud.dob }}</td></tr>
+                                    <tr><th>House No</th><td>{{ ud.house_no }}</td>
+                                    <th>Ward No</th><td>{{ ud.ward_no }}</td></tr>
+                                    <tr><th>Address</th><td>{{ ud.addr }}</td>
+                                    <th>Aadhaar</th><td>{{ ud.aadhaar_no }}</td></tr>
+                                    <tr><th>Contact</th><td>{{ ud.contact }}</td>
+                                    <th>Email</th><td>{{ ud.email }}</td></tr>
+                
+                                </table>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                                {% comment %} <button type="button" class="btn btn-primary">Save changes</button> {% endcomment %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+              {% endif %}
+              
+                {% endfor %}
+
+                </td>
+
+            <!-- <td>{{ p.id }}</td> -->
+             
+            <td>
+              {% for fl_obj in form_list %}
+				        
+                {% if fl_obj.id == al.form_id %}
+                  {{fl_obj.form_name}}
+                {% endif %}
+                
+				      {% endfor %}
+            </td>
+            <td>{{al.file_path }}</td>
+            <td>{{al.dt }}/{{al.tm }}</td>
+            <td>{{al.status }}</td>
+            
+            <td>
+                <a class="btn btn-primary mt-1" href="../static/myapp/media/{{al.file_path }}">Download</a>
+                {% comment %} <a class="btn btn-primary mt-1" href="../?id={{al.id}}">Remarks</a> {% endcomment %}
+                <a class="btn btn-primary mt-1" href="../panchayat_applications_certificate_view?p_a_id={{al.id}}">Certificate</a>
+                
+                {% comment %} {% if al.status == 'closed' %}
+                <a class="btn btn-success mt-1" href="../?id={{al.id}}">Certificate</a>
+                  
+                {% endif %}
+                   {% endcomment %}
+            </td>
+        </tr>
+        {% endfor %}
+        </table>
+        <!-- {{msg}} -->
+        <br/>
+    </form>
+    </div>
+</center>
+<style>
+  table {
+    counter-reset: rowNumber;
+  }
+  td.num::before {
+    counter-increment: rowNumber;
+    content: counter(rowNumber);
+  }
+</style>
+{% endblock %}

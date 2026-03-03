@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>{% block title %}{% endblock %}</title>
+
+    <!-- Bootstrap -->
+    <link
+      rel="stylesheet"
+      href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/css/bootstrap.min.css"
+    />
+
+    <!-- Fonts -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Poppins:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Icons -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+    />
+
+    <style>
+      /* Background */
+
+      body {
+        font-family: "Inter", sans-serif;
+        background: linear-gradient(135deg, #f8fafc, #eef2f7);
+        min-height: 100vh;
+      }
+
+      /* Navbar */
+
+      .navbar {
+        height: 70px;
+        background: rgba(255, 255, 255, 0.85);
+        backdrop-filter: blur(12px);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+      }
+
+      .navbar-brand {
+        font-family: "Poppins";
+        font-weight: 700;
+        color: #2e8b57 !important;
+      }
+
+      /* Nav links */
+
+      .nav-link {
+        font-weight: 500;
+        color: #334155 !important;
+      }
+
+      .nav-link:hover {
+        color: #2e8b57 !important;
+      }
+
+      /* Dropdown */
+
+      .dropdown-menu {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+      }
+
+      /* Search box */
+
+      .search-box {
+        border-radius: 30px;
+        padding: 6px 15px;
+        border: 1px solid #ddd;
+      }
+
+      /* Buttons */
+
+      .btn-danger {
+        border-radius: 25px;
+        padding: 6px 18px;
+      }
+
+      .page-container {
+        padding: 40px;
+      }
+    </style>
+  </head>
+
+  <body {% block background %}{% endblock %}>
+    <!-- Navbar -->
+
+    <nav class="navbar navbar-expand-lg">
+      <a class="navbar-brand" href="{% url 'admin_home'%}"> Gramaseva Admin </a>
+
+      <button
+        class="navbar-toggler"
+        type="button"
+        data-toggle="collapse"
+        data-target="#navbarNavDropdown"
+      >
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="navbarNavDropdown">
+        <ul class="navbar-nav mr-auto ml-4">
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" data-toggle="dropdown">
+              Search
+            </a>
+
+            <div class="dropdown-menu">
+              <a
+                class="dropdown-item"
+                href="{% url 'admin_panchayat_settings_search'%}"
+              >
+                <i class="fa-solid fa-building mr-2"></i> Panchayat
+              </a>
+
+              <a class="dropdown-item" href="{%url 'admin_home'%}">
+                <i class="fa-solid fa-user-tie mr-2"></i> Ward Member
+              </a>
+
+              <a class="dropdown-item" href="{%url 'admin_home'%}">
+                <i class="fa-solid fa-users mr-2"></i> Public
+              </a>
+
+              <hr />
+
+              <a class="dropdown-item" href="{%url 'admin_home'%}">
+                <i class="fa-solid fa-briefcase mr-2"></i> Employer
+              </a>
+            </div>
+          </li>
+
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" data-toggle="dropdown">
+              Settings
+            </a>
+
+            <div class="dropdown-menu">
+              <a
+                class="dropdown-item"
+                href="{% url 'admin_state_settings_view'%}"
+              >
+                <i class="fa-solid fa-map mr-2"></i> State
+              </a>
+
+              <a
+                class="dropdown-item"
+                href="{%url 'admin_panchayat_settings_add2'%}"
+              >
+                <i class="fa-solid fa-building mr-2"></i> Panchayat
+              </a>
+
+              <hr />
+
+              <a
+                class="dropdown-item"
+                href="{%url 'admin_panchayat_forms_add'%}"
+              >
+                <i class="fa-solid fa-file-circle-plus mr-2"></i> New Forms
+              </a>
+
+              <a
+                class="dropdown-item"
+                href="{%url 'admin_panchayat_forms_view'%}"
+              >
+                <i class="fa-solid fa-folder-open mr-2"></i> All Forms
+              </a>
+            </div>
+          </li>
+        </ul>
+
+        <!-- Right side -->
+
+        <ul class="navbar-nav ml-auto align-items-center">
+          <li class="nav-item mr-3">
+            <input class="search-box" placeholder="Search..." />
+          </li>
+
+          <li class="nav-item dropdown mr-3">
+            <a class="nav-link dropdown-toggle" data-toggle="dropdown">
+              <i class="fa-solid fa-user"></i>
+            </a>
+
+            <div class="dropdown-menu dropdown-menu-right">
+              <a class="dropdown-item" href="{% url 'admin_changepassword'%}">
+                Change Password
+              </a>
+
+              <a class="dropdown-item" href="{% url 'admin_logout'%}">
+                Logout
+              </a>
+            </div>
+          </li>
+
+          <li class="nav-item">
+            <a class="btn btn-danger" href="{% url 'admin_logout'%}">
+              Logout
+            </a>
+          </li>
+        </ul>
+      </div>
+    </nav>
+
+    <div class="page-container">{% block body %}{% endblock %}</div>
+
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.0/dist/umd/popper.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>
+  </body>
+</html>

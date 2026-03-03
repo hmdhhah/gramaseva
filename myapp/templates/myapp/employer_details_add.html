@@ -1,0 +1,52 @@
+{% extends 'myapp/base.html' %}
+{% load static %}
+{% block title %}New Employer Registration{% endblock %}
+{% block body %}
+<center>
+    <h2>New Employer Registration</h2>
+	<div class="container">
+             {% if msg %}
+		<div class="alert alert-primary alert-dismissible fade show" role="alert">
+  			<strong>{{msg}}..!</strong>
+  			<button type="button" class="close" data-dismiss="alert" aria-label="Close">
+    			<span aria-hidden="true">&times;</span>
+  			</button>
+		</div>
+		{% endif %}
+    <form role="form" name="frm" action="{% url 'employer_details_add' %}" method="post">
+        {% csrf_token %}
+        <div class="form-group">
+			<label for="fname">Name</label>
+	        <input class="form-control" type="text"  id="fname" name="fname" placeholder="First name" required="required">
+			<input class="form-control" type="text"  id="lname" name="lname" placeholder="Last name" required="required">
+		</div>
+	    <div class="form-group">
+			<label for="company_name">company_name</label>
+	        <input type="text"  class="form-control" id="company_name" name="company_name">
+		</div>
+		<div class="form-group">
+			<label for="descp">Description</label>
+	        <textarea  class="form-control" id="descp" name="descp" required></textarea>
+		</div>
+		<div class="form-group">
+			<label for="contact">Contact</label>
+	        <input type="text"  class="form-control" id="contact" name="contact" placeholder="Enter contact">
+		</div>
+		<div class="form-group">
+			<label for="email">Email</label>
+	        <input type="email" class="form-control" id="email" name="email" placeholder="Enter email id"></td>
+		</div>
+		<div class="form-group">
+			<label for="pwd">password</label>
+	    <input type="password" class="form-control" id="pwd" name="pwd"></td>
+		</div>
+	  <div class="form-group mt-3">
+		  <button type="submit" class="btn btn-info" id="bt" name="bt">Register</button>
+      <button type="reset" class="btn btn-info" id="rt" name="rt">Reset</button>
+    </div>
+	  </form>
+	<!-- {{msg}} -->
+	</div>
+</center>
+
+{% endblock %}

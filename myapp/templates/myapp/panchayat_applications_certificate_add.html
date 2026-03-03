@@ -1,0 +1,37 @@
+
+<!DOCTYPE html>
+{% extends 'myapp/panchayat_base.html' %}
+{% load static %}
+{% block title %}
+Certificate
+{% endblock %}
+{% block body %}
+<center>
+    
+    <h2><font color="#366092">Certificate</font></h2>
+    <div class="container"> 
+        {% if msg %}
+		<div class="alert alert-warning alert-dismissible fade show" role="alert">
+  			<strong>{{msg}}..!</strong>
+  			<button type="button" class="close" data-dismiss="alert" aria-label="Close">
+    			<span aria-hidden="true">&times;</span>
+  			</button>
+		</div>
+		{% endif %}
+    <form name="frm" action="{% url 'panchayat_applications_certificate_add' %}" method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="hidden"  class="form-control" id="p_a_id" name="p_a_id" value="{{p_a_id}}" required> 
+        
+        <div class="form-group mt-2">
+            <label>File</label>
+	        <input type="file" name="document" class="form-control" >
+        </div>
+	    <div class="form-group mt-2">
+            <button type="submit" class="btn btn-primary" >Upload</button>
+        </div>
+	    
+		<!-- {{msg}} -->
+    </form>
+    </div>
+</center>
+{% endblock %}

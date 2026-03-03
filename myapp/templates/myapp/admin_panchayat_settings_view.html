@@ -1,0 +1,135 @@
+{% extends 'myapp/admin_base.html' %}
+{% load static %}
+{% block title %}Block Panchayat Details{% endblock %}
+{% block body %}
+<center>
+    <h1>Block Panchayat Details</h1>
+    <div class="container">
+    <form role="form" name="frm" action="" method="post">
+        {% csrf_token %}
+         <input class="form-control" type="hidden" name="district_id" id="district_id" value="{{district_id}}" required>
+        <table class="table table-striped table-bordered mt-3">
+            <thead>
+            <tr>
+                <th>Id</th>
+                <th>panchayat_name</th>
+                <th>panchayat_code</th>
+                <th>addr</th>
+                <th>pin</th>
+                {% comment %} <th>pre_name</th>
+                <th>pre_contact</th>
+                <th>pre_email</th>
+                <th>sec_name</th>
+                <th>sec_contact</th>
+                <th>sec_email</th> {% endcomment %}
+                <th>ward_count</th>
+                <th>President Details</th>
+                <th>Secretary Details</th>
+                <th>Action</th>
+            </tr>
+            </thead>
+            {% for pd in panchayat_list %}
+            <tbody>
+            <tr>
+                <td>{{ pd.id }}</td>
+                <td>{{ pd.panchayat_name }}</td>
+                <td>{{ pd.panchayat_code }}</td>
+                <td>{{ pd.addr }}</td>
+                <td>{{ pd.pin }}</td>
+                {% comment %} <td>{{ pd.pre_name }}</td>
+                <td>{{ pd.pre_contact }}</td>
+                <td>{{ pd.pre_email }}</td> {% endcomment %}
+                {% comment %} <td>{{ pd.sec_name }}</td>
+                <td>{{ pd.sec_contact }}</td>
+                <td>{{ pd.sec_email }}</td> {% endcomment %}
+                <td>{{ pd.ward_count }}</td>
+                <td>
+
+                <!-- Button trigger modal -->
+                <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#presidentModal{{pd.id}}">
+                    Show
+                </button>
+
+                <!-- Modal -->
+                <div class="modal fade" id="presidentModal{{pd.id}}" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="exampleModalLabel">President Details</h5>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                <table class="table">
+                                    <tr><th>Name</th><td>{{ pd.pre_name }}</td></tr>
+                                    <tr><th>Contact</th><td>{{ pd.pre_contact }}</td></tr>
+                                    <tr><th>Email</th><td>{{ pd.pre_email }}</td></tr>
+                
+                                </table>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                                {% comment %} <button type="button" class="btn btn-primary">Save changes</button> {% endcomment %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                </td>
+<td>
+
+                <!-- Button trigger modal -->
+                <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#secretaryModal{{pd.id}}">
+                    Show
+                </button>
+
+                <!-- Modal -->
+                <div class="modal fade" id="secretaryModal{{pd.id}}" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="exampleModalLabel">Secretary Details</h5>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                <table class="table">
+                                    <tr><th>Name</th><td>{{ pd.sec_name }}</td></tr>
+                                    <tr><th>Contact</th><td>{{ pd.sec_contact }}</td></tr>
+                                    <tr><th>Email</th><td>{{ pd.sec_email }}</td></tr>
+                
+                                </table>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                                {% comment %} <button type="button" class="btn btn-primary">Save changes</button> {% endcomment %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                </td>
+
+
+
+
+                <td>
+                    <a class="btn btn-warning m-1" href="../admin_panchayat_settings_edit?id={{ pd.id }}&block_id={{block_id}}">Edit</a> 
+                    <br>
+                    <a class="btn btn-danger m-1" href="../admin_panchayat_settings_delete?id={{ pd.id }}&block_id={{block_id}}">Delete</a>
+                    <br>
+                    <a class="btn btn-primary m-1" href="../admin_home?id={{ pd.id }}&block_id={{block_id}}">Members</a>
+                </td>
+
+            </tr>
+            <tbody>
+            {% endfor %}
+        </table>
+         <a class="btn btn-primary mt-3" href="../admin_panchayat_settings_add?block_id={{block_id}}">Add Block Panchayat</a></h1>
+    </form>
+    </div>
+    <h3>{{msg}}</h3>
+</center>
+{% endblock %}

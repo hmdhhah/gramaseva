@@ -1,0 +1,184 @@
+{% extends 'myapp/admin_base.html' %}
+{% load static %}
+
+{% block title %}Block Panchayat Details Update{% endblock %}
+
+{% block body %}
+
+<div class="container">
+
+<div class="row justify-content-center">
+
+<div class="col-lg-8">
+
+<div class="dashboard-card">
+
+<h4 class="text-center mb-4">
+<i class="fa-solid fa-pen-to-square mr-2"></i>
+Edit Block Panchayat
+</h4>
+
+<form role="form" name="frm"
+action="{% url 'admin_panchayat_settings_edit'%}"
+method="post">
+
+{% csrf_token %}
+
+<input type="hidden" name="block_id" value="{{block_id}}">
+<input type="hidden" name="s_id" value="{{s_id}}">
+
+<div class="form-row">
+
+<div class="form-group col-md-6">
+<label>Block Panchayat Name</label>
+<input class="form-control"
+type="text"
+name="panchayat_name"
+value="{{pd.panchayat_name}}"
+required>
+</div>
+
+<div class="form-group col-md-6">
+<label>Panchayat Code</label>
+<input class="form-control"
+type="text"
+name="panchayat_code"
+value="{{pd.panchayat_code}}"
+required>
+</div>
+
+</div>
+
+
+<div class="form-group">
+<label>Address</label>
+<textarea class="form-control"
+name="addr"
+rows="3"
+required>{{pd.addr}}</textarea>
+</div>
+
+
+<div class="form-row">
+
+<div class="form-group col-md-6">
+<label>Pincode</label>
+<input class="form-control"
+type="text"
+name="pin"
+value="{{pd.pin}}"
+required>
+</div>
+
+<div class="form-group col-md-6">
+<label>No. of Wards</label>
+<input class="form-control"
+type="text"
+name="ward_count"
+value="{{pd.ward_count}}"
+required>
+</div>
+
+</div>
+
+
+<hr>
+
+<h5 class="mb-3">President Details</h5>
+
+<div class="form-row">
+
+<div class="form-group col-md-4">
+<label>Name</label>
+<input class="form-control"
+type="text"
+name="pre_name"
+value="{{pd.pre_name}}"
+required>
+</div>
+
+<div class="form-group col-md-4">
+<label>Contact</label>
+<input class="form-control"
+type="text"
+name="pre_contact"
+value="{{pd.pre_contact}}"
+required>
+</div>
+
+<div class="form-group col-md-4">
+<label>Email</label>
+<input class="form-control"
+type="email"
+name="pre_email"
+value="{{pd.pre_email}}"
+required>
+</div>
+
+</div>
+
+
+<h5 class="mb-3">Secretary Details</h5>
+
+<div class="form-row">
+
+<div class="form-group col-md-4">
+<label>Name</label>
+<input class="form-control"
+type="text"
+name="sec_name"
+value="{{pd.sec_name}}"
+required>
+</div>
+
+<div class="form-group col-md-4">
+<label>Contact</label>
+<input class="form-control"
+type="text"
+name="sec_contact"
+value="{{pd.sec_contact}}"
+required>
+</div>
+
+<div class="form-group col-md-4">
+<label>Email</label>
+<input class="form-control"
+type="email"
+name="sec_email"
+value="{{pd.sec_email}}"
+required>
+</div>
+
+</div>
+
+
+<div class="text-center mt-4">
+
+<button type="submit" class="btn btn-success px-4 mr-2">
+<i class="fa-solid fa-floppy-disk mr-1"></i>
+Update
+</button>
+
+<button type="reset" class="btn btn-secondary px-4">
+Clear
+</button>
+
+</div>
+
+</form>
+
+{% if msg %}
+<div class="alert alert-info text-center mt-4">
+{{msg}}
+</div>
+{% endif %}
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+{% endblock %}

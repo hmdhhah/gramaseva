@@ -1,0 +1,238 @@
+{% extends 'myapp/admin_base.html' %} {% load static %} {% block title %}Block
+Panchayat Add{% endblock %} {% block body %}
+
+<div class="container">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="card shadow-lg border-0">
+        <div class="card-header bg-white">
+          <h3 class="text-center font-weight-bold">Add Block Panchayat</h3>
+        </div>
+
+        <div class="card-body">
+          <form
+            role="form"
+            name="frm"
+            action="{% url 'admin_panchayat_settings_add2'%}"
+            method="post"
+          >
+            {% csrf_token %}
+
+            <div class="form-row">
+              <div class="form-group col-md-6">
+                <label>Block Panchayat Name</label>
+                <input
+                  class="form-control"
+                  type="text"
+                  name="panchayat_name"
+                  required
+                />
+              </div>
+
+              <div class="form-group col-md-6">
+                <label>Panchayat Code</label>
+                <input
+                  class="form-control"
+                  type="text"
+                  name="panchayat_code"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group col-md-4" id="div1">
+                <label>State</label>
+                <select
+                  name="state_id"
+                  id="state_id"
+                  class="form-control"
+                  onclick="loadDistrict()"
+                >
+                  <option value="0">Select State</option>
+                  {% for s in state_list %}
+                  <option value="{{s.id}}">
+                    {{s.state_name}} ({{s.state_code}})
+                  </option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="form-group col-md-4" id="div2">
+                <label>District</label>
+                <select
+                  name="district_id"
+                  id="district_id"
+                  class="form-control"
+                  onchange="loadBlock()"
+                >
+                  <option value="0">Select District</option>
+                </select>
+              </div>
+
+              <div class="form-group col-md-4" id="div3">
+                <label>Block</label>
+                <select name="block_id" id="block_id" class="form-control">
+                  <option value="0">Select Block</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Address</label>
+              <textarea
+                class="form-control"
+                name="addr"
+                rows="3"
+                required
+              ></textarea>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group col-md-6">
+                <label>Pincode</label>
+                <input class="form-control" type="text" name="pin" required />
+              </div>
+
+              <div class="form-group col-md-6">
+                <label>No. of Wards</label>
+                <input
+                  class="form-control"
+                  type="text"
+                  name="ward_count"
+                  required
+                />
+              </div>
+            </div>
+
+            <hr />
+
+            <h5 class="mb-3">President Details</h5>
+
+            <div class="form-row">
+              <div class="form-group col-md-4">
+                <label>Name</label>
+                <input
+                  class="form-control"
+                  type="text"
+                  name="pre_name"
+                  required
+                />
+              </div>
+
+              <div class="form-group col-md-4">
+                <label>Contact</label>
+                <input
+                  class="form-control"
+                  type="text"
+                  name="pre_contact"
+                  required
+                />
+              </div>
+
+              <div class="form-group col-md-4">
+                <label>Email</label>
+                <input
+                  class="form-control"
+                  type="email"
+                  name="pre_email"
+                  required
+                />
+              </div>
+            </div>
+
+            <h5 class="mb-3">Secretary Details</h5>
+
+            <div class="form-row">
+              <div class="form-group col-md-4">
+                <label>Name</label>
+                <input
+                  class="form-control"
+                  type="text"
+                  name="sec_name"
+                  required
+                />
+              </div>
+
+              <div class="form-group col-md-4">
+                <label>Contact</label>
+                <input
+                  class="form-control"
+                  type="text"
+                  name="sec_contact"
+                  required
+                />
+              </div>
+
+              <div class="form-group col-md-4">
+                <label>Email</label>
+                <input
+                  class="form-control"
+                  type="email"
+                  name="sec_email"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="text-center mt-4">
+              <button type="submit" class="btn btn-success px-4">
+                Add Panchayat
+              </button>
+
+              <button type="reset" class="btn btn-secondary px-4">Clear</button>
+            </div>
+          </form>
+
+          {% if msg %}
+          <div class="alert alert-info text-center mt-3">{{msg}}</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function loadDistrict() {
+    var sel = document.getElementById("state_id");
+
+    var xhttp = new XMLHttpRequest();
+
+    xhttp.onreadystatechange = function () {
+      if (this.readyState == 4 && this.status == 200) {
+        document.getElementById("div2").innerHTML = this.responseText;
+      }
+    };
+
+    xhttp.open(
+      "GET",
+      "../myapp/district_list_view?state_id=" + sel.value,
+      true,
+    );
+
+    xhttp.send();
+  }
+
+  function loadBlock() {
+    var sel = document.getElementById("district_id");
+
+    var xhttp = new XMLHttpRequest();
+
+    xhttp.onreadystatechange = function () {
+      if (this.readyState == 4 && this.status == 200) {
+        document.getElementById("div3").innerHTML = this.responseText;
+      }
+    };
+
+    xhttp.open(
+      "GET",
+      "../myapp/block_list_view?district_id=" + sel.value,
+      true,
+    );
+
+    xhttp.send();
+  }
+</script>
+
+{% endblock %}
