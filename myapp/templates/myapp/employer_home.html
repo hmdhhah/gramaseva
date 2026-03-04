@@ -1,10 +1,171 @@
 {% extends 'myapp/employer_base.html' %}
 {% load static %}
-{% block title %}Hello Employer{% endblock %}
+{% block title %}Employer Dashboard{% endblock %}
 {% block body %}
-<center>
-        <h2><font color="#366092">Welcome {{ uname}}</font></h2>
-         <img src="{% static './myapp/images/grama.jpg' %}" width="600" height="400">
+<style>
+  .dashboard-wrap { padding: 1.25rem; }
+  .card { border-radius: 14px; border: 1px solid #e9eef5; }
+  .kpi-value { font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
+  .panel-title { font-weight: 600; }
+  .activity-item + .activity-item { border-top: 1px solid #eef2f7; margin-top: .75rem; padding-top: .75rem; }
+</style>
 
-</center>
+<div class="container-fluid dashboard-wrap">
+  <div class="row g-3">
+    <div class="col-12 col-lg-8">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <h4 class="mb-1">Welcome, {{ uname }}</h4>
+          <div class="text-muted small mb-3">Manage candidate discovery and track your search activity.</div>
+          <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-success" href="{% url 'employer_job_posting_add' %}">
+              <i class="bi bi-plus-circle mr-1"></i> Add Job Opening
+            </a>
+            <a class="btn btn-warning" href="{% url 'employer_job_applications_view' %}">
+              <i class="bi bi-file-earmark-person mr-1"></i> Review Applications
+            </a>
+            <a class="btn btn-primary" href="{% url 'employer_user_search' %}">
+              <i class="bi bi-search mr-1"></i> Search Candidates
+            </a>
+            <a class="btn btn-outline-secondary" href="{% url 'employer_search_log_view' %}">
+              <i class="bi bi-clock-history mr-1"></i> Search History
+            </a>
+            <a class="btn btn-outline-secondary" href="{% url 'employer_details_edit' %}">
+              <i class="bi bi-building mr-1"></i> Company Profile
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-3 mt-1">
+        <div class="col-12 col-md-6 col-xl-3">
+          <div class="card shadow-sm h-100">
+            <div class="card-body">
+              <div class="text-muted small">Total Searches</div>
+              <div class="kpi-value">{{ stats.total_searches|default:"0" }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-3">
+          <div class="card shadow-sm h-100">
+            <div class="card-body">
+              <div class="text-muted small">Today Searches</div>
+              <div class="kpi-value">{{ stats.today_searches|default:"0" }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-3">
+          <div class="card shadow-sm h-100">
+            <div class="card-body">
+              <div class="text-muted small">Saved Queries</div>
+              <div class="kpi-value">{{ stats.saved_queries|default:"0" }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-3">
+          <div class="card shadow-sm h-100">
+            <div class="card-body">
+              <div class="text-muted small">Job Postings</div>
+              <div class="kpi-value">{{ stats.job_postings|default:"0" }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-3">
+          <div class="card shadow-sm h-100">
+            <div class="card-body">
+              <div class="text-muted small">Applications Received</div>
+              <div class="kpi-value">{{ stats.job_applications|default:"0" }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card shadow-sm mt-3">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="panel-title">Recent Candidate Matches</div>
+            <a class="small" href="{% url 'employer_user_search' %}">New search</a>
+          </div>
+          {% if recent_candidates %}
+            <div class="table-responsive">
+              <table class="table table-bordered table-sm mb-0">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Ward/House</th>
+                    <th>Contact</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for c in recent_candidates %}
+                  <tr>
+                    <td>{{ c.fname }} {{ c.lname }}</td>
+                    <td>{{ c.ward_no }}/{{ c.house_no }}</td>
+                    <td>{{ c.contact }}</td>
+                    <td>
+                      <a class="btn btn-sm btn-primary" href="{% url 'employer_user_edu_qualification_view' %}?user_id={{ c.user_id }}">
+                        Education
+                      </a>
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div class="text-muted small">No candidate matches yet. Try a search by course or qualification keywords.</div>
+          {% endif %}
+        </div>
+      </div>
+
+    </div>
+
+    <div class="col-12 col-lg-4">
+      <div class="card shadow-sm mb-3">
+        <div class="card-body">
+          <div class="panel-title mb-2">Company Profile</div>
+          {% if profile %}
+            <div class="activity-item">
+              <div class="text-muted small">Company</div>
+              <div class="fw-semibold">{{ profile.company_name }}</div>
+            </div>
+            <div class="activity-item">
+              <div class="text-muted small">Contact</div>
+              <div class="fw-semibold">{{ profile.contact }}</div>
+            </div>
+            <div class="activity-item">
+              <div class="text-muted small">Email</div>
+              <div class="fw-semibold">{{ profile.email }}</div>
+            </div>
+            <a class="btn btn-outline-primary btn-sm mt-3" href="{% url 'employer_details_edit' %}">Edit Profile</a>
+          {% else %}
+            <div class="text-muted small mb-2">Profile not found. Complete employer profile setup.</div>
+            <a class="btn btn-primary btn-sm" href="{% url 'employer_details_add' %}">Complete Profile</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="panel-title">Recent Searches</div>
+            <a class="small" href="{% url 'employer_search_log_view' %}">View all</a>
+          </div>
+          {% if recent_searches %}
+            {% for s in recent_searches %}
+              <div class="activity-item">
+                <div class="fw-semibold">{{ s.search_query }}</div>
+                <div class="text-muted small">{{ s.dt }} {{ s.tm }}</div>
+                <a class="small" href="{% url 'employer_user_search_2' %}?query={{ s.search_query }}">Open result</a>
+              </div>
+            {% endfor %}
+          {% else %}
+            <div class="text-muted small">No search history yet.</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}

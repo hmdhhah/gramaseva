@@ -1,0 +1,126 @@
+{% extends 'myapp/employer_base.html' %}
+{% load static %}
+{% block title %}Job Applications{% endblock %}
+{% block body %}
+<div class="container mt-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">Job Applications</h4>
+    <a class="btn btn-sm btn-primary" href="{% url 'employer_job_posting_view' %}">View Job Openings</a>
+  </div>
+  {% if msg %}
+  <div class="alert alert-info">{{ msg }}</div>
+  {% endif %}
+
+  <div class="card shadow-sm mb-3">
+    <div class="card-body">
+      <form method="get" class="form-inline">
+        <label class="mr-2"><strong>Filter by Job</strong></label>
+        <select class="form-control mr-2" name="job_id">
+          <option value="">All Jobs</option>
+          {% for j in job_list %}
+            <option value="{{ j.id }}" {% if selected_job_id == j.id|stringformat:"s" %}selected{% endif %}>{{ j.job_role }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-secondary mr-2">Filter</button>
+        <a href="{% url 'employer_job_applications_view' %}" class="btn btn-light border">Clear</a>
+      </form>
+    </div>
+  </div>
+
+  <div class="card shadow-sm">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-striped table-bordered mb-0">
+          <thead>
+            <tr>
+              <th>Sl.No</th>
+              <th>Job Role</th>
+              <th>Applicant</th>
+              <th>Ward/House</th>
+              <th>Contact</th>
+              <th>Applied On</th>
+              <th>Status</th>
+              <th>Last Update</th>
+              <th>Cover Letter</th>
+              <th>Resume</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in application_rows %}
+              <tr>
+                <td>{{ forloop.counter }}</td>
+                <td>{{ row.job_role }}</td>
+                <td>{{ row.applicant_name }}</td>
+                <td>{{ row.applicant_ward }}/{{ row.applicant_house }}</td>
+                <td>
+                  <div>{{ row.applicant_email }}</div>
+                  <small class="text-muted">{{ row.applicant_contact }}</small>
+                </td>
+                <td>{{ row.application.dt }} {{ row.application.tm }}</td>
+                <td>
+                  {% if row.application.status == 'applied' %}
+                    <span class="badge badge-primary">Applied</span>
+                  {% elif row.application.status == 'shortlisted' %}
+                    <span class="badge badge-info">Shortlisted</span>
+                  {% elif row.application.status == 'interview' %}
+                    <span class="badge badge-warning">Interview</span>
+                  {% elif row.application.status == 'selected' %}
+                    <span class="badge badge-success">Selected</span>
+                  {% elif row.application.status == 'rejected' %}
+                    <span class="badge badge-danger">Rejected</span>
+                  {% elif row.application.status == 'withdrawn' %}
+                    <span class="badge badge-secondary">Withdrawn</span>
+                  {% else %}
+                    <span class="badge badge-dark">{{ row.application.status|title }}</span>
+                  {% endif %}
+                </td>
+                <td>{{ row.application.last_update_dt|default:'-' }} {{ row.application.last_update_tm|default:'' }}</td>
+                <td>
+                  {% if row.application.cover_letter %}
+                    <div style="max-width:220px; white-space:pre-wrap;">{{ row.application.cover_letter }}</div>
+                  {% else %}
+                    <span class="text-muted">-</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if row.application.resume_path %}
+                    <a class="btn btn-sm btn-success" href="../static/myapp/media/{{ row.application.resume_path }}">Download Resume</a>
+                    {% if row.application.resume_title %}
+                      <div class="small text-muted mt-1">{{ row.application.resume_title }}</div>
+                    {% endif %}
+                  {% else %}
+                    <span class="text-muted">Not uploaded</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if row.application.status == 'withdrawn' %}
+                    <span class="text-muted small">Closed by user</span>
+                  {% else %}
+                    <form method="post" action="{% url 'employer_job_application_status_update' %}">
+                      {% csrf_token %}
+                      <input type="hidden" name="application_id" value="{{ row.application.id }}">
+                      <select name="status" class="form-control form-control-sm mb-2" required>
+                        <option value="applied" {% if row.application.status == 'applied' %}selected{% endif %}>Applied</option>
+                        <option value="shortlisted" {% if row.application.status == 'shortlisted' %}selected{% endif %}>Shortlisted</option>
+                        <option value="interview" {% if row.application.status == 'interview' %}selected{% endif %}>Interview</option>
+                        <option value="selected" {% if row.application.status == 'selected' %}selected{% endif %}>Selected</option>
+                        <option value="rejected" {% if row.application.status == 'rejected' %}selected{% endif %}>Rejected</option>
+                      </select>
+                      <button type="submit" class="btn btn-sm btn-primary">Update</button>
+                    </form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="11" class="text-center text-muted py-4">No job applications found.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

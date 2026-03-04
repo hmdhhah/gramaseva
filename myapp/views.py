@@ -546,10 +546,13 @@ def admin_panchayat_settings_search(request):
         return admin_login(request)
 
     if request.method == 'POST':
-
-        state_id = int(request.POST.get('state_id'))
-        district_id = int(request.POST.get('district_id'))
-        block_id = int(request.POST.get('block_id'))
+        state_id = int(request.POST.get('state_id', 0))
+        district_id = int(request.POST.get('district_id', 0))
+        block_id = int(request.POST.get('block_id', 0))
+        if state_id <= 0 or district_id <= 0 or block_id <= 0:
+            sd = state_settings.objects.all()
+            context = {'state_list': sd, 'msg': 'Please select state, district and block.'}
+            return render(request, './myapp/admin_panchayat_settings_search.html', context)
         pd_l = panchayat_settings.objects.filter(block_id=block_id)
         context = {'panchayat_list':pd_l,'block_id': block_id}
         return render(request, './myapp/admin_panchayat_settings_view.html',context)
@@ -605,6 +608,7 @@ def admin_panchayat_forms_delete(request):
 #################################################################################3
 ############## Public User ####################
 from .models import user_details
+from .models import employer_details, job_postings, job_applications, user_resumes, job_bookmarks
 
 def user_login_check(request):
     if request.method == 'POST':
@@ -644,9 +648,18 @@ def user_login_check(request):
 
 def user_home(request):
     uname = request.session.get('user_name', '')
+    try:
+        user_id = int(request.session['user_id'])
+    except:
+        return user_login_check(request)
+
+    ud = user_details.objects.filter(user_id=user_id).first()
+    if ud is None:
+        return user_login_check(request)
 
     panchayat_news_list = []
     ward_news_list = []
+    notifications = []
 
     # analytics defaults
     analytics = {
@@ -661,59 +674,478 @@ def user_home(request):
         "news_total": 0,
     }
 
+    # Stable analytics calculations
+    panchayat_news_list = panchayat_news.objects.filter(
+        panchayat_id=ud.panchayat_id
+    ).order_by('-id')[:5]
+    ward_news_list = ward_news.objects.filter(
+        panchayat_id=ud.panchayat_id,
+        ward_no=ud.ward_no
+    ).order_by('-id')[:5]
+
+    analytics["ward_member_count"] = ward_member_details.objects.filter(
+        panchayat_id=ud.panchayat_id,
+        ward_no=ud.ward_no
+    ).count()
+
+    app_qs = panchayat_applications.objects.filter(user_id=user_id)
+    analytics["applications_total"] = app_qs.count()
+    analytics["applications_pending"] = app_qs.filter(status__iexact='pending').count()
+    analytics["applications_open"] = app_qs.filter(status__iexact='open').count()
+    analytics["applications_close"] = app_qs.filter(status__in=['close', 'closed', 'Close', 'Closed']).count()
+    analytics["applications_reject"] = app_qs.filter(status__in=['reject', 'rejected', 'Reject', 'Rejected']).count()
+
+    analytics["panchayat_messages_count"] = panchayat_user_messages.objects.filter(
+        panchayat_id=ud.panchayat_id,
+        user_id=user_id
+    ).count()
+    analytics["ward_messages_count"] = ward_user_messages.objects.filter(
+        panchayat_id=ud.panchayat_id,
+        ward_no=ud.ward_no,
+        user_id=user_id
+    ).count()
+
+    analytics["news_total"] = (
+        panchayat_news.objects.filter(panchayat_id=ud.panchayat_id).count()
+        + ward_news.objects.filter(panchayat_id=ud.panchayat_id, ward_no=ud.ward_no).count()
+    )
+
+    # Notifications are non-critical; never break analytics if this part fails
     try:
-        user_id = int(request.session['user_id'])
-        ud = user_details.objects.get(user_id=user_id)
-
-        # Latest news
-        panchayat_news_list = panchayat_news.objects.filter(
-            panchayat_id=ud.panchayat_id
-        ).order_by('-id')[:5]
-
-        ward_news_list = ward_news.objects.filter(
-            panchayat_id=ud.panchayat_id,
-            ward_no=ud.ward_no
-        ).order_by('-id')[:5]
-
-        # Analytics
-        analytics["ward_member_count"] = ward_member_details.objects.filter(
-            panchayat_id=ud.panchayat_id,
-            ward_no=ud.ward_no
-        ).count()
-
-        app_qs = panchayat_applications.objects.filter(panchayat_id=ud.panchayat_id)
-        analytics["applications_total"] = app_qs.count()
-        analytics["applications_pending"] = app_qs.filter(status='pending').count()
-        analytics["applications_open"] = app_qs.filter(status='open').count()
-        analytics["applications_close"] = app_qs.filter(status='close').count()
-        analytics["applications_reject"] = app_qs.filter(status='reject').count()
-
-        analytics["panchayat_messages_count"] = panchayat_user_messages.objects.filter(
-            panchayat_id=ud.panchayat_id,
-            user_id=user_id
-        ).count()
-
-        analytics["ward_messages_count"] = ward_user_messages.objects.filter(
-            panchayat_id=ud.panchayat_id,
-            user_id=user_id
-        ).count()
-
-        analytics["news_total"] = (
-            panchayat_news.objects.filter(panchayat_id=ud.panchayat_id).count()
-            + ward_news.objects.filter(panchayat_id=ud.panchayat_id).count()
+        user_job_ids = list(
+            job_applications.objects.filter(user_id=user_id).values_list('job_id', flat=True)
         )
+        job_map = {j.id: j for j in job_postings.objects.filter(id__in=user_job_ids)}
+        employer_map = {
+            e.user_id: e
+            for e in employer_details.objects.filter(
+                user_id__in=[j.emp_id for j in job_map.values()]
+            )
+        }
+        for ja in job_applications.objects.filter(user_id=user_id).order_by('-id')[:8]:
+            if str(ja.status).lower() == 'applied':
+                continue
+            job_obj = job_map.get(ja.job_id)
+            emp_obj = employer_map.get(job_obj.emp_id) if job_obj else None
+            notifications.append({
+                'title': 'Job application ' + str(ja.status).title(),
+                'detail': str(job_obj.job_role if job_obj else 'Job') + ' at ' + str(emp_obj.company_name if emp_obj else 'Employer'),
+                'dt': (ja.last_update_dt if ja.last_update_dt else ja.dt),
+                'tm': (ja.last_update_tm if ja.last_update_tm else ja.tm),
+                'link': 'user_job_applications_history',
+                'kind': 'job',
+            })
 
-    except Exception as e:
-        # keep defaults if any issue
-        pass
+        panchayat_reply_qs = panchayat_user_messages.objects.filter(
+            panchayat_id=ud.panchayat_id,
+            user_id=user_id
+        ).exclude(remarks='').order_by('-id')[:6]
+        for pm in panchayat_reply_qs:
+            notifications.append({
+                'title': 'Reply from Panchayat',
+                'detail': pm.title,
+                'dt': (pm.rdt if pm.rdt else pm.dt),
+                'tm': (pm.rtm if pm.rtm else pm.tm),
+                'link': 'user_panchayat_messages_view',
+                'kind': 'message',
+            })
+
+        ward_reply_qs = ward_user_messages.objects.filter(
+            panchayat_id=ud.panchayat_id,
+            ward_no=ud.ward_no,
+            user_id=user_id
+        ).exclude(remarks='').order_by('-id')[:6]
+        for wm in ward_reply_qs:
+            notifications.append({
+                'title': 'Reply from Ward Member',
+                'detail': wm.title,
+                'dt': (wm.rdt if wm.rdt else wm.dt),
+                'tm': (wm.rtm if wm.rtm else wm.tm),
+                'link': 'user_ward_messages_view',
+                'kind': 'message',
+            })
+
+        pa_qs = panchayat_applications.objects.filter(user_id=user_id).exclude(status__iexact='pending').order_by('-id')[:6]
+        for pa in pa_qs:
+            notifications.append({
+                'title': 'Form application ' + str(pa.status).title(),
+                'detail': 'Your panchayat application status was updated',
+                'dt': pa.dt,
+                'tm': pa.tm,
+                'link': 'user_panchayat_applications_view',
+                'kind': 'application',
+            })
+
+        notifications = sorted(
+            notifications,
+            key=lambda n: str(n.get('dt', '')) + ' ' + str(n.get('tm', '')),
+            reverse=True
+        )[:10]
+    except Exception:
+        notifications = []
 
     context = {
         "uname": uname,
         "panchayat_news_list": panchayat_news_list,
         "ward_news_list": ward_news_list,
+        "notifications": notifications,
         "analytics": analytics,
     }
     return render(request, "./myapp/user_home.html", context)
+
+def _build_user_job_listing_data(user_id, params):
+    q = str(params.get('q', '')).strip().lower()
+    skill = str(params.get('skill', '')).strip().lower()
+    company = str(params.get('company', '')).strip().lower()
+    only_saved = str(params.get('only_saved', '')).strip() == '1'
+
+    job_list = list(job_postings.objects.filter(status='open').order_by('-id'))
+    employer_ids = [job.emp_id for job in job_list]
+    employer_map = {
+        emp.user_id: emp
+        for emp in employer_details.objects.filter(user_id__in=employer_ids)
+    }
+    active_application_map = {}
+    active_application_qs = job_applications.objects.filter(user_id=user_id).exclude(status='withdrawn').order_by('-id')
+    for app_obj in active_application_qs:
+        if app_obj.job_id not in active_application_map:
+            active_application_map[app_obj.job_id] = app_obj
+
+    saved_job_ids = set(
+        job_bookmarks.objects.filter(user_id=user_id, status='saved').values_list('job_id', flat=True)
+    )
+    resume_list = list(user_resumes.objects.filter(user_id=user_id, status='active').order_by('-id'))
+    job_rows = []
+    for job in job_list:
+        emp = employer_map.get(job.emp_id)
+        company_name = (emp.company_name if emp else '').strip()
+        app_obj = active_application_map.get(job.id)
+
+        search_blob = ' '.join([
+            str(job.job_role or ''),
+            str(job.skillset or ''),
+            str(company_name or ''),
+            str(job.job_descp or ''),
+        ]).lower()
+        if q and q not in search_blob:
+            continue
+        if skill and skill not in str(job.skillset or '').lower():
+            continue
+        if company and company not in company_name.lower():
+            continue
+        if only_saved and job.id not in saved_job_ids:
+            continue
+
+        job_rows.append({
+            'job': job,
+            'company_name': (company_name if company_name else 'N/A'),
+            'contact_name': ((str(emp.fname) + ' ' + str(emp.lname)).strip() if emp else 'N/A'),
+            'email': emp.email if emp else 'N/A',
+            'contact': emp.contact if emp else 'N/A',
+            'application_status': (app_obj.status if app_obj else ''),
+            'bookmarked': (job.id in saved_job_ids),
+        })
+
+    filters = {
+        'q': str(params.get('q', '')).strip(),
+        'skill': str(params.get('skill', '')).strip(),
+        'company': str(params.get('company', '')).strip(),
+        'only_saved': '1' if only_saved else '',
+    }
+    return job_rows, resume_list, filters
+
+def user_job_listings_view(request, msg=''):
+    try:
+        user_id = int(request.session['user_id'])
+        request.session['user_name']
+    except:
+        return user_login_check(request)
+
+    job_rows, resume_list, filters = _build_user_job_listing_data(user_id, request.GET)
+    context = {
+        'job_rows': job_rows,
+        'resume_list': resume_list,
+        'filters': filters,
+        'msg': msg
+    }
+    return render(request, './myapp/user_job_listings_view.html', context)
+
+def user_job_apply(request):
+    try:
+        user_id = int(request.session['user_id'])
+    except:
+        return user_login_check(request)
+
+    if request.method != 'POST':
+        return user_job_listings_view(request)
+
+    try:
+        job_id = int(request.POST.get('job_id', 0))
+    except:
+        job_id = 0
+    if job_id <= 0:
+        return user_job_listings_view(request, 'Invalid job selection')
+
+    job_obj = job_postings.objects.filter(id=job_id, status='open').first()
+    if job_obj is None:
+        return user_job_listings_view(request, 'Selected job is not available')
+
+    ud_obj = user_details.objects.filter(user_id=user_id).first()
+    if ud_obj is None:
+        return user_job_listings_view(request, 'Profile not found. Please update your profile first.')
+
+    existing_application = job_applications.objects.filter(
+        job_id=job_id,
+        user_id=user_id
+    ).exclude(status='withdrawn').order_by('-id').first()
+    if existing_application is not None:
+        return user_job_listings_view(
+            request,
+            'You already applied for this job. Current status: ' + str(existing_application.status).title()
+        )
+
+    resume_file = request.FILES.get('resume')
+    resume_id = str(request.POST.get('resume_id', '')).strip()
+    resume_path = ''
+    resume_title = ''
+    if resume_file:
+        fs = FileSystemStorage()
+        resume_path = fs.save(resume_file.name, resume_file)
+        dt0 = datetime.today().strftime('%Y-%m-%d')
+        tm0 = datetime.today().strftime('%H:%M:%S')
+        version_title = 'Resume ' + dt0 + ' ' + tm0
+        has_default = user_resumes.objects.filter(user_id=user_id, status='active', is_default='yes').exists()
+        user_resumes.objects.create(
+            user_id=user_id,
+            title=version_title,
+            file_path=resume_path,
+            is_default=('no' if has_default else 'yes'),
+            dt=dt0,
+            tm=tm0,
+            status='active'
+        )
+        resume_title = version_title
+    elif resume_id:
+        try:
+            resume_obj = user_resumes.objects.get(id=int(resume_id), user_id=user_id, status='active')
+        except:
+            resume_obj = None
+        if resume_obj is None:
+            return user_job_listings_view(request, 'Selected resume version not found')
+        resume_path = resume_obj.file_path
+        resume_title = resume_obj.title
+    else:
+        resume_obj = user_resumes.objects.filter(user_id=user_id, status='active', is_default='yes').first()
+        if resume_obj:
+            resume_path = resume_obj.file_path
+            resume_title = resume_obj.title
+        else:
+            return user_job_listings_view(request, 'Upload a new resume or choose an existing resume version')
+
+    cover_letter = str(request.POST.get('cover_letter', '')).strip()
+
+    dt = datetime.today().strftime('%Y-%m-%d')
+    tm = datetime.today().strftime('%H:%M:%S')
+    job_applications.objects.create(
+        job_id=job_id,
+        user_id=user_id,
+        resume_path=resume_path,
+        resume_title=resume_title,
+        cover_letter=cover_letter,
+        applicant_name=((str(ud_obj.fname) + ' ' + str(ud_obj.lname)).strip()),
+        applicant_email=ud_obj.email,
+        applicant_contact=ud_obj.contact,
+        eligibility_result='',
+        dt=dt,
+        tm=tm,
+        last_update_dt=dt,
+        last_update_tm=tm,
+        status='applied'
+    )
+    return user_job_listings_view(request, 'Job applied successfully')
+
+def user_job_applications_history(request, msg=''):
+    try:
+        user_id = int(request.session['user_id'])
+        request.session['user_name']
+    except:
+        return user_login_check(request)
+
+    application_list = list(job_applications.objects.filter(user_id=user_id).order_by('-id'))
+    job_ids = [a.job_id for a in application_list]
+    job_map = {j.id: j for j in job_postings.objects.filter(id__in=job_ids)}
+
+    employer_ids = [j.emp_id for j in job_map.values()]
+    employer_map = {
+        emp.user_id: emp
+        for emp in employer_details.objects.filter(user_id__in=employer_ids)
+    }
+
+    history_rows = []
+    for app_obj in application_list:
+        job_obj = job_map.get(app_obj.job_id)
+        emp_obj = employer_map.get(job_obj.emp_id) if job_obj else None
+        history_rows.append({
+            'application': app_obj,
+            'job_role': (job_obj.job_role if job_obj else 'N/A'),
+            'company_name': (emp_obj.company_name if emp_obj else 'N/A'),
+            'can_withdraw': (app_obj.status in ['applied', 'shortlisted']),
+        })
+
+    context = {
+        'history_rows': history_rows,
+        'msg': msg,
+    }
+    return render(request, './myapp/user_job_applications_history.html', context)
+
+def user_saved_jobs_view(request):
+    try:
+        user_id = int(request.session['user_id'])
+        request.session['user_name']
+    except:
+        return user_login_check(request)
+    params = {
+        'q': request.GET.get('q', ''),
+        'skill': request.GET.get('skill', ''),
+        'company': request.GET.get('company', ''),
+    }
+    params['only_saved'] = '1'
+    job_rows, resume_list, filters = _build_user_job_listing_data(user_id, params)
+    context = {
+        'job_rows': job_rows,
+        'resume_list': resume_list,
+        'filters': filters,
+        'msg': '',
+        'saved_view': '1',
+    }
+    return render(request, './myapp/user_job_listings_view.html', context)
+
+def user_job_bookmark_add(request):
+    try:
+        user_id = int(request.session['user_id'])
+    except:
+        return user_login_check(request)
+    if request.method != 'POST':
+        return user_job_listings_view(request)
+    try:
+        job_id = int(request.POST.get('job_id', 0))
+    except:
+        job_id = 0
+    if job_id <= 0:
+        return user_job_listings_view(request, 'Invalid job selection')
+    dt = datetime.today().strftime('%Y-%m-%d')
+    tm = datetime.today().strftime('%H:%M:%S')
+    obj = job_bookmarks.objects.filter(user_id=user_id, job_id=job_id).first()
+    if obj:
+        obj.status = 'saved'
+        obj.dt = dt
+        obj.tm = tm
+        obj.save()
+    else:
+        job_bookmarks.objects.create(user_id=user_id, job_id=job_id, dt=dt, tm=tm, status='saved')
+    return user_job_listings_view(request, 'Job saved')
+
+def user_job_bookmark_remove(request):
+    try:
+        user_id = int(request.session['user_id'])
+    except:
+        return user_login_check(request)
+    if request.method != 'POST':
+        return user_job_listings_view(request)
+    try:
+        job_id = int(request.POST.get('job_id', 0))
+    except:
+        job_id = 0
+    if job_id <= 0:
+        return user_job_listings_view(request, 'Invalid job selection')
+    job_bookmarks.objects.filter(user_id=user_id, job_id=job_id).delete()
+    return user_job_listings_view(request, 'Job removed from saved list')
+
+def user_resume_versions_view(request):
+    try:
+        user_id = int(request.session['user_id'])
+    except:
+        return user_login_check(request)
+
+    msg = ''
+    if request.method == 'POST':
+        resume_file = request.FILES.get('resume')
+        title = str(request.POST.get('title', '')).strip()
+        if not resume_file:
+            msg = 'Please choose a resume file'
+        else:
+            fs = FileSystemStorage()
+            resume_path = fs.save(resume_file.name, resume_file)
+            dt = datetime.today().strftime('%Y-%m-%d')
+            tm = datetime.today().strftime('%H:%M:%S')
+            if not title:
+                title = 'Resume ' + dt + ' ' + tm
+            has_default = user_resumes.objects.filter(user_id=user_id, status='active', is_default='yes').exists()
+            user_resumes.objects.create(
+                user_id=user_id,
+                title=title,
+                file_path=resume_path,
+                is_default=('no' if has_default else 'yes'),
+                dt=dt,
+                tm=tm,
+                status='active'
+            )
+            msg = 'Resume version added'
+
+    resume_list = user_resumes.objects.filter(user_id=user_id, status='active').order_by('-id')
+    context = {'resume_list': resume_list, 'msg': msg}
+    return render(request, './myapp/user_resume_versions_view.html', context)
+
+def user_resume_set_default(request):
+    try:
+        user_id = int(request.session['user_id'])
+    except:
+        return user_login_check(request)
+    if request.method != 'POST':
+        return user_resume_versions_view(request)
+
+    try:
+        resume_id = int(request.POST.get('resume_id', 0))
+    except:
+        resume_id = 0
+    resume_obj = user_resumes.objects.filter(id=resume_id, user_id=user_id, status='active').first()
+    if resume_obj is None:
+        return user_resume_versions_view(request)
+
+    user_resumes.objects.filter(user_id=user_id, status='active').update(is_default='no')
+    resume_obj.is_default = 'yes'
+    resume_obj.save()
+    resume_list = user_resumes.objects.filter(user_id=user_id, status='active').order_by('-id')
+    context = {'resume_list': resume_list, 'msg': 'Default resume updated'}
+    return render(request, './myapp/user_resume_versions_view.html', context)
+
+def user_job_application_withdraw(request):
+    try:
+        user_id = int(request.session['user_id'])
+    except:
+        return user_login_check(request)
+
+    if request.method != 'POST':
+        return user_job_applications_history(request)
+
+    try:
+        application_id = int(request.POST.get('application_id', 0))
+    except:
+        application_id = 0
+    app_obj = job_applications.objects.filter(id=application_id, user_id=user_id).first()
+    if app_obj is None:
+        return user_job_applications_history(request, 'Application not found')
+
+    if app_obj.status not in ['applied', 'shortlisted']:
+        return user_job_applications_history(request, 'This application cannot be withdrawn now')
+
+    dt = datetime.today().strftime('%Y-%m-%d')
+    tm = datetime.today().strftime('%H:%M:%S')
+    app_obj.status = 'withdrawn'
+    app_obj.last_update_dt = dt
+    app_obj.last_update_tm = tm
+    app_obj.save()
+    return user_job_applications_history(request, 'Application withdrawn')
 
 def user_details_add(request):
     if request.method == 'POST':
@@ -1089,7 +1521,12 @@ def user_edu_qualification_add(request):
         institution = request.POST.get('institution')
         university = request.POST.get('university')
         percentile = request.POST.get('percentile')
-        
+        certificate_path = ''
+        uploaded_file = request.FILES.get('certificate')
+        if uploaded_file:
+            fs = FileSystemStorage()
+            certificate_path = fs.save(uploaded_file.name, uploaded_file)
+
         year = request.POST.get('year')
         status = 'new'
 
@@ -1102,7 +1539,7 @@ def user_edu_qualification_add(request):
 
         ued_obj = user_edu_qualification(user_id=int(user_id), course=course, 
                                     institution=institution, university=university, 
-                                    percentile=percentile, year=year, status=status)
+                                    certificate_path=certificate_path, percentile=percentile, year=year, status=status)
         ued_obj.save()
 
         context = {'msg':'Record added'}
@@ -1171,7 +1608,7 @@ def panchayat_login(request):
         if len(ul) == 1:
             request.session['user_name'] = ul[0].uname
             request.session['user_id'] = ul[0].id
-            return render(request,'./myapp/panchayat_home.html')
+            return redirect('panchayat_home')
         else:
             msg = '<h1> Invalid Uname or Password !!!</h1>'
             context ={ 'msg1':msg }
@@ -1189,7 +1626,40 @@ def panchayat_home(request):
     except:
         return panchayat_login(request)
     else:
-        return render(request,'./myapp/panchayat_home.html')
+        kpi = {
+            "new_applications": 0,
+            "open_applications": 0,
+            "user_messages": 0,
+            "news_total": 0,
+        }
+        news_list = []
+        latest_messages = []
+
+        try:
+            user_id = int(request.session['user_id'])
+            pd = panchayat_settings.objects.get(user_id=user_id)
+            panchayat_id = pd.id
+
+            app_qs = panchayat_applications.objects.filter(panchayat_id=panchayat_id)
+            kpi["new_applications"] = app_qs.filter(status='pending').count()
+            kpi["open_applications"] = app_qs.filter(status='open').count()
+            kpi["user_messages"] = panchayat_user_messages.objects.filter(panchayat_id=panchayat_id).count()
+            kpi["news_total"] = (
+                panchayat_news.objects.filter(panchayat_id=panchayat_id).count()
+                + ward_news.objects.filter(panchayat_id=panchayat_id).count()
+            )
+
+            news_list = panchayat_news.objects.filter(panchayat_id=panchayat_id).order_by('-id')[:5]
+            latest_messages = panchayat_user_messages.objects.filter(panchayat_id=panchayat_id).order_by('-id')[:5]
+        except Exception:
+            pass
+
+        context = {
+            "kpi": kpi,
+            "news_list": news_list,
+            "latest_messages": latest_messages,
+        }
+        return render(request,'./myapp/panchayat_home.html', context)
 
 
 def panchayat_logout(request):
@@ -1678,7 +2148,7 @@ def ward_login(request):
         if len(ul) == 1:
             request.session['user_name'] = ul[0].uname
             request.session['user_id'] = ul[0].id
-            return render(request,'./myapp/ward_home.html')
+            return redirect('ward_home')
         else:
             msg = '<h1> Invalid Uname or Password !!!</h1>'
             context ={ 'msg1':msg }
@@ -1696,7 +2166,59 @@ def ward_home(request):
     except:
         return ward_login(request)
     else:
-        return render(request,'./myapp/ward_home.html')
+        stats = {
+            "approvals_pending": 0,
+            "user_messages_count": 0,
+        }
+        covid = {
+            "poscase": 0,
+            "negcase": 0,
+        }
+        panchayat = None
+        panchayat_news_list = []
+        ward_news_list = []
+
+        try:
+            user_id = int(request.session['user_id'])
+            wd = ward_member_details.objects.get(user_id=user_id)
+            panchayat = panchayat_settings.objects.filter(id=wd.panchayat_id).first()
+
+            stats["approvals_pending"] = user_details.objects.filter(
+                panchayat_id=wd.panchayat_id,
+                ward_no=wd.ward_no,
+                status='new'
+            ).count()
+            stats["user_messages_count"] = ward_user_messages.objects.filter(
+                panchayat_id=wd.panchayat_id,
+                ward_no=wd.ward_no
+            ).count()
+
+            panchayat_news_list = panchayat_news.objects.filter(
+                panchayat_id=wd.panchayat_id
+            ).order_by('-id')[:5]
+            ward_news_list = ward_news.objects.filter(
+                panchayat_id=wd.panchayat_id,
+                ward_no=wd.ward_no
+            ).order_by('-id')[:5]
+
+            latest_covid = ward_covid.objects.filter(
+                panchayat_id=wd.panchayat_id,
+                ward_no=wd.ward_no
+            ).order_by('-id').first()
+            if latest_covid:
+                covid["poscase"] = latest_covid.poscase or 0
+                covid["negcase"] = latest_covid.negcase or 0
+        except Exception:
+            pass
+
+        context = {
+            "stats": stats,
+            "covid": covid,
+            "panchayat": panchayat,
+            "panchayat_news_list": panchayat_news_list,
+            "ward_news_list": ward_news_list,
+        }
+        return render(request,'./myapp/ward_home.html', context)
 
 
 def ward_logout(request):
@@ -2096,9 +2618,7 @@ def employer_login_check(request):
         if len(ul) == 1:
             request.session['user_id'] = ul[0].id
             request.session['user_name'] = ul[0].uname
-            context = {'uname': request.session['user_name']}
-            #send_mail('Login','welcome'+uname,uname)
-            return render(request, 'myapp/employer_home.html',context)
+            return redirect('employer_home')
         else:
             context = {'msg': 'Invalid Credentials'}
             return render(request, 'myapp/employer_login.html',context)
@@ -2106,8 +2626,59 @@ def employer_login_check(request):
         return render(request, 'myapp/employer_login.html')
 
 def employer_home(request):
+    try:
+        user_id = int(request.session['user_id'])
+        uname = request.session['user_name']
+    except:
+        return employer_login_check(request)
 
-    context = {'uname':request.session['user_name']}
+    stats = {
+        "total_searches": 0,
+        "today_searches": 0,
+        "saved_queries": 0,
+        "job_postings": 0,
+        "job_applications": 0,
+    }
+    profile = None
+    recent_searches = []
+    recent_candidates = []
+
+    try:
+        today = datetime.today().strftime('%Y-%m-%d')
+        profile = employer_details.objects.filter(user_id=user_id).first()
+        search_qs = search_log.objects.filter(user_id=user_id).order_by('-id')
+
+        stats["total_searches"] = search_qs.count()
+        stats["today_searches"] = search_qs.filter(dt=today).count()
+        stats["saved_queries"] = search_qs.values('search_query').distinct().count()
+        employer_job_ids = list(job_postings.objects.filter(emp_id=user_id).values_list('id', flat=True))
+        stats["job_postings"] = len(employer_job_ids)
+        stats["job_applications"] = job_applications.objects.filter(
+            job_id__in=employer_job_ids
+        ).exclude(status='withdrawn').count()
+
+        recent_searches = list(search_qs[:5])
+        if recent_searches:
+            latest_query = (recent_searches[0].search_query or "").replace(',', ' ')
+            keywords = [kw.strip() for kw in latest_query.split(' ') if kw.strip()]
+            candidate_map = {}
+            for keyword in keywords:
+                edu_qs = user_edu_qualification.objects.filter(course__icontains=keyword)
+                for edu_obj in edu_qs:
+                    ud_obj = user_details.objects.filter(user_id=edu_obj.user_id).first()
+                    if ud_obj:
+                        candidate_map[ud_obj.user_id] = ud_obj
+            recent_candidates = list(candidate_map.values())[:5]
+    except Exception:
+        pass
+
+    context = {
+        'uname': uname,
+        'stats': stats,
+        'profile': profile,
+        'recent_searches': recent_searches,
+        'recent_candidates': recent_candidates,
+    }
     return render(request,'./myapp/employer_home.html',context)
     #send_mail("heoo", "hai", '@gmail.com')
 
@@ -2223,6 +2794,186 @@ def employer_logout(request):
 
 # 16. search_log - id, user_id, search_query, dt, tm, status
 from .models import search_log
+from .models import job_postings
+
+def employer_job_posting_add(request):
+    try:
+        user_id = int(request.session['user_id'])
+    except:
+        return employer_login_check(request)
+
+    if request.method == 'POST':
+        job_role = request.POST.get('job_role')
+        exp = request.POST.get('exp')
+        skillset = request.POST.get('skillset')
+        pay_scale = request.POST.get('pay_scale')
+        job_descp = request.POST.get('job_descp')
+        dt = datetime.today().strftime('%Y-%m-%d')
+        tm = datetime.today().strftime('%H:%M:%S')
+        jp_obj = job_postings(
+            emp_id=user_id,
+            job_role=job_role,
+            exp=exp,
+            skillset=skillset,
+            pay_scale=pay_scale,
+            job_descp=job_descp,
+            dt=dt,
+            tm=tm,
+            status='open'
+        )
+        jp_obj.save()
+        context = {'msg': 'Job opening added'}
+        return render(request, 'myapp/employer_job_posting_add.html', context)
+
+    context = {'msg': ''}
+    return render(request, 'myapp/employer_job_posting_add.html', context)
+
+def employer_job_posting_view(request):
+    try:
+        user_id = int(request.session['user_id'])
+    except:
+        return employer_login_check(request)
+
+    job_list = job_postings.objects.filter(emp_id=user_id).order_by('-id')
+    context = {'job_list': job_list, 'msg': ''}
+    return render(request, 'myapp/employer_job_posting_view.html', context)
+
+def employer_job_posting_edit(request):
+    try:
+        user_id = int(request.session['user_id'])
+    except:
+        return employer_login_check(request)
+
+    if request.method == 'POST':
+        job_id = int(request.POST.get('job_id'))
+        jp_obj = job_postings.objects.filter(id=job_id, emp_id=user_id).first()
+        if jp_obj is None:
+            job_list = job_postings.objects.filter(emp_id=user_id).order_by('-id')
+            context = {'job_list': job_list, 'msg': 'Job opening not found'}
+            return render(request, 'myapp/employer_job_posting_view.html', context)
+
+        jp_obj.job_role = request.POST.get('job_role')
+        jp_obj.exp = request.POST.get('exp')
+        jp_obj.skillset = request.POST.get('skillset')
+        jp_obj.pay_scale = request.POST.get('pay_scale')
+        jp_obj.job_descp = request.POST.get('job_descp')
+        jp_obj.status = request.POST.get('status')
+        jp_obj.save()
+
+        job_list = job_postings.objects.filter(emp_id=user_id).order_by('-id')
+        context = {'job_list': job_list, 'msg': 'Job opening updated'}
+        return render(request, 'myapp/employer_job_posting_view.html', context)
+    else:
+        job_id = int(request.GET.get('id'))
+        jp_obj = job_postings.objects.filter(id=job_id, emp_id=user_id).first()
+        if jp_obj is None:
+            job_list = job_postings.objects.filter(emp_id=user_id).order_by('-id')
+            context = {'job_list': job_list, 'msg': 'Job opening not found'}
+            return render(request, 'myapp/employer_job_posting_view.html', context)
+        context = {'job': jp_obj, 'msg': ''}
+        return render(request, 'myapp/employer_job_posting_edit.html', context)
+
+def employer_job_posting_delete(request):
+    try:
+        user_id = int(request.session['user_id'])
+    except:
+        return employer_login_check(request)
+
+    job_id = int(request.GET.get('id'))
+    deleted_count, _ = job_postings.objects.filter(id=job_id, emp_id=user_id).delete()
+    msg = 'Job opening deleted' if deleted_count else 'Job opening not found'
+    job_list = job_postings.objects.filter(emp_id=user_id).order_by('-id')
+    context = {'job_list': job_list, 'msg': msg}
+    return render(request, 'myapp/employer_job_posting_view.html', context)
+
+def employer_job_applications_view(request, msg=''):
+    try:
+        user_id = int(request.session['user_id'])
+    except:
+        return employer_login_check(request)
+
+    selected_job_id = request.GET.get('job_id', '').strip()
+    employer_jobs = list(job_postings.objects.filter(emp_id=user_id).order_by('-id'))
+    employer_job_ids = [j.id for j in employer_jobs]
+
+    app_qs = job_applications.objects.filter(
+        job_id__in=employer_job_ids
+    ).order_by('-id')
+
+    if selected_job_id:
+        try:
+            selected_job_id_int = int(selected_job_id)
+            app_qs = app_qs.filter(job_id=selected_job_id_int)
+        except ValueError:
+            selected_job_id = ''
+
+    user_ids = list(set(app_qs.values_list('user_id', flat=True)))
+    user_map = {
+        ud.user_id: ud
+        for ud in user_details.objects.filter(user_id__in=user_ids)
+    }
+    job_map = {j.id: j for j in employer_jobs}
+
+    application_rows = []
+    for app_obj in app_qs:
+        ud_obj = user_map.get(app_obj.user_id)
+        jp_obj = job_map.get(app_obj.job_id)
+        applicant_name = (app_obj.applicant_name or '').strip()
+        if not applicant_name and ud_obj:
+            applicant_name = (str(ud_obj.fname) + ' ' + str(ud_obj.lname)).strip()
+        application_rows.append({
+            'application': app_obj,
+            'job_role': jp_obj.job_role if jp_obj else 'N/A',
+            'applicant_name': (applicant_name if applicant_name else 'N/A'),
+            'applicant_contact': (app_obj.applicant_contact if app_obj.applicant_contact else (ud_obj.contact if ud_obj else 'N/A')),
+            'applicant_email': (app_obj.applicant_email if app_obj.applicant_email else (ud_obj.email if ud_obj else 'N/A')),
+            'applicant_ward': ud_obj.ward_no if ud_obj else 'N/A',
+            'applicant_house': ud_obj.house_no if ud_obj else 'N/A',
+        })
+
+    context = {
+        'job_list': employer_jobs,
+        'selected_job_id': selected_job_id,
+        'application_rows': application_rows,
+        'msg': msg,
+    }
+    return render(request, 'myapp/employer_job_applications_view.html', context)
+
+def employer_job_application_status_update(request):
+    try:
+        user_id = int(request.session['user_id'])
+    except:
+        return employer_login_check(request)
+
+    if request.method != 'POST':
+        return employer_job_applications_view(request)
+
+    try:
+        application_id = int(request.POST.get('application_id', 0))
+    except:
+        application_id = 0
+    new_status = str(request.POST.get('status', '')).strip().lower()
+    allowed_statuses = ['applied', 'shortlisted', 'interview', 'selected', 'rejected']
+
+    if application_id <= 0 or new_status not in allowed_statuses:
+        return employer_job_applications_view(request, 'Invalid status update request')
+
+    employer_job_ids = job_postings.objects.filter(emp_id=user_id).values_list('id', flat=True)
+    app_obj = job_applications.objects.filter(id=application_id, job_id__in=employer_job_ids).first()
+    if app_obj is None:
+        return employer_job_applications_view(request, 'Application not found')
+
+    if app_obj.status == 'withdrawn':
+        return employer_job_applications_view(request, 'Candidate already withdrew this application')
+
+    dt = datetime.today().strftime('%Y-%m-%d')
+    tm = datetime.today().strftime('%H:%M:%S')
+    app_obj.status = new_status
+    app_obj.last_update_dt = dt
+    app_obj.last_update_tm = tm
+    app_obj.save()
+    return employer_job_applications_view(request, 'Application status updated to ' + new_status.title())
+
 def employer_user_search(request):
     try:
         uname = request.session['user_name']

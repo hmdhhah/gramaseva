@@ -1,120 +1,246 @@
-{% extends 'myapp/admin_base.html' %} {% load static %} {% block title %}Block
-Panchayat Search{% endblock %} {% block body %}
+{% extends 'myapp/admin_base.html' %}
+{% load static %}
+{% block title %}Block Panchayat Search{% endblock %}
+{% block body %}
+<style>
+  .admin-layout {
+    min-height: calc(100vh - 130px);
+    background: linear-gradient(140deg, #f7fafc, #edf2f7);
+    border-radius: 20px;
+    overflow: hidden;
+    border: 1px solid #e5eaf1;
+  }
 
-<div class="container">
-  <div class="row justify-content-center">
-    <div class="col-lg-6">
-      <div class="dashboard-card">
-        <h4 class="mb-4 text-center">
-          <i class="fa-solid fa-magnifying-glass mr-2"></i>
-          Block Panchayat Search
-        </h4>
+  .admin-sidebar {
+    background: linear-gradient(180deg, #0f4c5c, #1b6978);
+    padding: 1.5rem 1rem;
+    min-height: 100%;
+  }
 
-        <form
-          role="form"
-          name="frm"
-          action="{% url 'admin_panchayat_settings_search'%}"
-          method="post"
-        >
-          {% csrf_token %}
+  .admin-sidebar .title {
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 1rem;
+    letter-spacing: 0.02em;
+    margin-bottom: 1rem;
+  }
 
-          <div class="form-group" id="div1">
-            <label>State</label>
-            <select
-              name="state_id"
-              id="state_id"
-              class="form-control"
-              onclick="loadDistrict()"
-            >
-              <option value="0">Select State</option>
+  .admin-sidebar .nav-link {
+    color: rgba(255, 255, 255, 0.85) !important;
+    border-radius: 10px;
+    margin-bottom: 0.35rem;
+    padding: 0.55rem 0.75rem;
+    font-weight: 500;
+  }
 
-              {% for s in state_list %}
-              <option value="{{s.id}}">
-                {{s.state_name}} ({{s.state_code}})
-              </option>
-              {% endfor %}
-            </select>
-          </div>
+  .admin-sidebar .nav-link:hover,
+  .admin-sidebar .nav-link.active {
+    background: rgba(255, 255, 255, 0.15);
+    color: #ffffff !important;
+  }
 
-          <div class="form-group" id="div2">
-            <label>District</label>
+  .content-wrap {
+    padding: 1.5rem;
+  }
 
-            <select
-              name="district_id"
-              id="district_id"
-              class="form-control"
-              onchange="loadBlock()"
-            >
-              <option value="0">Select District</option>
-            </select>
-          </div>
+  .inner-topbar {
+    background: #ffffff;
+    border: 1px solid #e9eef4;
+    border-radius: 14px;
+    padding: 0.85rem 1rem;
+    margin-bottom: 1.2rem;
+    box-shadow: 0 6px 20px rgba(22, 34, 51, 0.05);
+  }
 
-          <div class="form-group" id="div3">
-            <label>Block</label>
+  .search-card {
+    width: 100%;
+    max-width: 500px;
+    border: 1px solid #e9eef4;
+    border-radius: 16px;
+    box-shadow: 0 12px 30px rgba(21, 34, 50, 0.08);
+    background: #ffffff;
+  }
 
-            <select name="block_id" id="block_id" class="form-control">
-              <option value="0">Select Block</option>
-            </select>
-          </div>
+  .search-card .card-body {
+    padding: 1.5rem;
+  }
 
-          <div class="text-center mt-4">
-            <button type="submit" class="btn btn-success px-4 mr-2">
-              <i class="fa-solid fa-search mr-1"></i>
-              Search
-            </button>
+  .form-label {
+    font-weight: 600;
+    color: #334155;
+  }
 
-            <button type="reset" class="btn btn-secondary px-4">Clear</button>
-          </div>
-        </form>
+  .form-control {
+    border-radius: 10px;
+    height: 42px;
+  }
 
-        {% if msg %}
-        <div class="alert alert-info text-center mt-4">{{msg}}</div>
-        {% endif %}
+  @media (max-width: 991.98px) {
+    .admin-sidebar {
+      min-height: auto;
+    }
+  }
+</style>
+
+<div class="container-fluid px-0">
+  <div class="admin-layout row no-gutters">
+    <aside class="col-12 col-lg-3 col-xl-2 admin-sidebar">
+      <div class="title">Admin Navigation</div>
+      <a class="nav-link active" href="{% url 'admin_panchayat_settings_search' %}">
+        <i class="fa-solid fa-magnifying-glass mr-2"></i> Block Panchayat Search
+      </a>
+      <a class="nav-link" href="{% url 'admin_home' %}">
+        <i class="fa-solid fa-gauge mr-2"></i> Dashboard
+      </a>
+      <a class="nav-link" href="{% url 'admin_panchayat_settings_add2' %}">
+        <i class="fa-solid fa-building mr-2"></i> Add Panchayat
+      </a>
+      <a class="nav-link" href="{% url 'admin_state_settings_view' %}">
+        <i class="fa-solid fa-map mr-2"></i> State Settings
+      </a>
+      <a class="nav-link" href="{% url 'admin_panchayat_forms_view' %}">
+        <i class="fa-solid fa-folder-open mr-2"></i> Panchayat Forms
+      </a>
+    </aside>
+
+    <main class="col-12 col-lg-9 col-xl-10 content-wrap">
+      <div class="inner-topbar d-flex align-items-center justify-content-between">
+        <div>
+          <h5 class="mb-0">Block Panchayat Search</h5>
+          <small class="text-muted">Filter by state, district, and block</small>
+        </div>
       </div>
-    </div>
+
+      <div class="d-flex justify-content-center">
+        <div class="card search-card">
+          <div class="card-body">
+            <h5 class="text-center mb-4">
+              <i class="fa-solid fa-magnifying-glass mr-1 text-primary"></i>
+              Block Panchayat Search
+            </h5>
+
+            <form role="form" name="frm" action="{% url 'admin_panchayat_settings_search' %}" method="post">
+              {% csrf_token %}
+
+              <div class="form-group mb-3">
+                <label for="state_id" class="form-label">State</label>
+                <select name="state_id" id="state_id" class="form-control" required>
+                  <option value="0">Select State</option>
+                  {% for s in state_list %}
+                    <option value="{{ s.id }}">{{ s.state_name }} ({{ s.state_code }})</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="form-group mb-3" id="district_wrap">
+                <label for="district_id" class="form-label">District</label>
+                <select name="district_id" id="district_id" class="form-control" disabled required>
+                  <option value="0">Select District</option>
+                </select>
+              </div>
+
+              <div class="form-group mb-4" id="block_wrap">
+                <label for="block_id" class="form-label">Block</label>
+                <select name="block_id" id="block_id" class="form-control" disabled required>
+                  <option value="0">Select Block</option>
+                </select>
+              </div>
+
+              <div class="d-flex justify-content-center">
+                <button type="submit" class="btn btn-primary mr-2">
+                  <i class="fa-solid fa-search mr-1"></i> Search
+                </button>
+                <button type="button" id="clearBtn" class="btn btn-secondary">Clear</button>
+              </div>
+            </form>
+
+            <div class="text-center mt-3">
+              {% if msg %}
+                <div class="alert alert-info py-2 mb-0">{{ msg }}</div>
+              {% else %}
+                <small class="text-muted">Select all fields to continue search.</small>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
   </div>
 </div>
 
 <script>
-  function loadDistrict() {
-    var sel = document.getElementById("state_id");
+  (function () {
+    const stateSelect = document.getElementById("state_id");
+    const districtWrap = document.getElementById("district_wrap");
+    const blockWrap = document.getElementById("block_wrap");
+    const clearBtn = document.getElementById("clearBtn");
 
-    var xhttp = new XMLHttpRequest();
+    const districtUrl = "{% url 'district_list_view' %}";
+    const blockUrl = "{% url 'block_list_view' %}";
 
-    xhttp.onreadystatechange = function () {
-      if (this.readyState == 4 && this.status == 200) {
-        document.getElementById("div2").innerHTML = this.responseText;
-      }
-    };
+    function resetDistrict() {
+      districtWrap.innerHTML = '' +
+        '<label for="district_id" class="form-label">District</label>' +
+        '<select name="district_id" id="district_id" class="form-control" disabled required>' +
+          '<option value="0">Select District</option>' +
+        '</select>';
+    }
 
-    xhttp.open(
-      "GET",
-      "../myapp/district_list_view?state_id=" + sel.value,
-      true,
-    );
+    function resetBlock() {
+      blockWrap.innerHTML = '' +
+        '<label for="block_id" class="form-label">Block</label>' +
+        '<select name="block_id" id="block_id" class="form-control" disabled required>' +
+          '<option value="0">Select Block</option>' +
+        '</select>';
+    }
 
-    xhttp.send();
-  }
+    function attachDistrictChange() {
+      const districtSelect = document.getElementById("district_id");
+      if (!districtSelect) return;
+      districtSelect.addEventListener("change", function () {
+        const districtId = this.value;
+        resetBlock();
+        if (!districtId || districtId === "0") return;
 
-  function loadBlock() {
-    var sel = document.getElementById("district_id");
+        blockWrap.classList.add("opacity-75");
+        fetch(blockUrl + "?district_id=" + encodeURIComponent(districtId))
+          .then(function (res) { return res.text(); })
+          .then(function (html) {
+            blockWrap.innerHTML = html;
+            const blockSelect = document.getElementById("block_id");
+            if (blockSelect) blockSelect.disabled = false;
+          })
+          .finally(function () {
+            blockWrap.classList.remove("opacity-75");
+          });
+      });
+    }
 
-    var xhttp = new XMLHttpRequest();
+    stateSelect.addEventListener("change", function () {
+      const stateId = this.value;
+      resetDistrict();
+      resetBlock();
+      if (!stateId || stateId === "0") return;
 
-    xhttp.onreadystatechange = function () {
-      if (this.readyState == 4 && this.status == 200) {
-        document.getElementById("div3").innerHTML = this.responseText;
-      }
-    };
+      districtWrap.classList.add("opacity-75");
+      fetch(districtUrl + "?state_id=" + encodeURIComponent(stateId))
+        .then(function (res) { return res.text(); })
+        .then(function (html) {
+          districtWrap.innerHTML = html;
+          const districtSelect = document.getElementById("district_id");
+          if (districtSelect) districtSelect.disabled = false;
+          attachDistrictChange();
+        })
+        .finally(function () {
+          districtWrap.classList.remove("opacity-75");
+        });
+    });
 
-    xhttp.open(
-      "GET",
-      "../myapp/block_list_view?district_id=" + sel.value,
-      true,
-    );
-
-    xhttp.send();
-  }
+    clearBtn.addEventListener("click", function () {
+      stateSelect.value = "0";
+      resetDistrict();
+      resetBlock();
+    });
+  })();
 </script>
-
 {% endblock %}

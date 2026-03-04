@@ -157,6 +157,7 @@ class user_edu_qualification(models.Model):
     course = models.CharField(max_length=500)
     institution = models.CharField(max_length=500)
     university = models.CharField(max_length=500)
+    certificate_path = models.CharField(max_length=500, default='')
     percentile = models.CharField(max_length=50)
     year = models.CharField(max_length=50)
     status = models.CharField(max_length=50)
@@ -213,3 +214,38 @@ class panchayat_applications_certificate(models.Model):
     dt = models.CharField(max_length=50)
     tm = models.CharField(max_length=50)
     status = models.CharField(max_length=50) 
+
+# 21. job_applications - id, job_id, user_id, dt, tm, status
+class job_applications(models.Model):
+    job_id = models.IntegerField()
+    user_id = models.IntegerField()
+    resume_path = models.CharField(max_length=500, default='')
+    resume_title = models.CharField(max_length=200, default='')
+    cover_letter = models.CharField(max_length=2000, default='')
+    applicant_name = models.CharField(max_length=200, default='')
+    applicant_email = models.CharField(max_length=250, default='')
+    applicant_contact = models.CharField(max_length=25, default='')
+    eligibility_result = models.CharField(max_length=50, default='')
+    dt = models.CharField(max_length=50)
+    tm = models.CharField(max_length=50)
+    last_update_dt = models.CharField(max_length=50, default='')
+    last_update_tm = models.CharField(max_length=50, default='')
+    status = models.CharField(max_length=50)
+
+# 22. user_resumes - id, user_id, title, file_path, is_default, dt, tm, status
+class user_resumes(models.Model):
+    user_id = models.IntegerField()
+    title = models.CharField(max_length=200)
+    file_path = models.CharField(max_length=500)
+    is_default = models.CharField(max_length=10, default='no')
+    dt = models.CharField(max_length=50)
+    tm = models.CharField(max_length=50)
+    status = models.CharField(max_length=50, default='active')
+
+# 23. job_bookmarks - id, user_id, job_id, dt, tm, status
+class job_bookmarks(models.Model):
+    user_id = models.IntegerField()
+    job_id = models.IntegerField()
+    dt = models.CharField(max_length=50)
+    tm = models.CharField(max_length=50)
+    status = models.CharField(max_length=50, default='saved')

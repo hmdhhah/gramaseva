@@ -85,6 +85,28 @@
       .page-container {
         padding: 40px;
       }
+
+      .app-snackbar {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        z-index: 2000;
+        min-width: 260px;
+        max-width: 420px;
+        background: #1f2937;
+        color: #fff;
+        padding: 12px 14px;
+        border-radius: 10px;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2);
+        opacity: 0;
+        transform: translateY(12px);
+        transition: opacity 0.25s ease, transform 0.25s ease;
+      }
+
+      .app-snackbar.show {
+        opacity: 1;
+        transform: translateY(0);
+      }
     </style>
   </head>
 
@@ -206,9 +228,24 @@
     </nav>
 
     <div class="page-container">{% block body %}{% endblock %}</div>
+    {% if msg %}
+      <div id="appSnackbar" class="app-snackbar show">{{ msg|striptags }}</div>
+    {% endif %}
 
     <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.0/dist/umd/popper.min.js"></script>
     <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        var snackbar = document.getElementById("appSnackbar");
+        if (!snackbar) return;
+        setTimeout(function () {
+          snackbar.classList.remove("show");
+          setTimeout(function () {
+            if (snackbar && snackbar.parentNode) snackbar.parentNode.removeChild(snackbar);
+          }, 250);
+        }, 3200);
+      });
+    </script>
   </body>
 </html>

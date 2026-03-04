@@ -15,6 +15,7 @@
             <th>Course</th>
             <th>Institution</th>
             <th>University</th>
+            <th>Certificate</th>
             <th>Percentile</th>
             <th>Year/Month</th>
             <th>Action</th>
@@ -28,6 +29,13 @@
             <td>{{ c.course }}</td>
             <td>{{ c.institution }}</td>
             <td>{{ c.university }}</td>
+            <td>
+              {% if c.certificate_path %}
+                <a class="btn btn-sm btn-primary" href="../static/myapp/media/{{c.certificate_path}}">Download</a>
+              {% else %}
+                <span class="text-muted">Not uploaded</span>
+              {% endif %}
+            </td>
             <td>{{ c.percentile }}</td>
             <td>{{ c.year }}</td>
             <td>

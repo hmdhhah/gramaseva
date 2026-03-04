@@ -1,63 +1,109 @@
 {% extends 'myapp/user_base.html' %}
 {% load static %}
 {% block title %}Education Details{% endblock %}
+
 {% block body %}
-<center>
-    <h1>Education Details Add</h2>
-<div class="container">
-        {% if msg %}
-		<div class="alert alert-primary alert-dismissible fade show" role="alert">
-  			<strong>{{msg}}..!</strong>
-  			<button type="button" class="close" data-dismiss="alert" aria-label="Close">
-    			<span aria-hidden="true">&times;</span>
-  			</button>
-		</div>
-		{% endif %}
-    <form name="frm"  role="form" action="{% url 'user_edu_qualification_add' %}" method="post"
-        enctype="multipart/form-data">
+<style>
+  .page-title{
+    font-weight: 700;
+    letter-spacing: .2px;
+  }
+  .form-card{
+    border: 1px solid #eef2f7 !important;
+  }
+  .form-label{
+    font-weight: 600;
+    font-size: .9rem;
+  }
+</style>
+
+<div class="container-fluid">
+  <div class="row justify-content-center">
+    <div class="col-12 col-lg-9 col-xl-8">
+
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <div>
+          <div class="page-title h4 mb-1">Education Details</div>
+          <div class="text-muted small">Add your latest education qualification and upload certificate.</div>
+        </div>
+        <a href="{% url 'user_edu_qualification_view' %}" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-arrow-left me-1"></i> Back
+        </a>
+      </div>
+
+      {% if msg %}
+      <div class="alert alert-primary alert-dismissible fade show rounded-4" role="alert">
+        <i class="bi bi-info-circle me-1"></i>
+        <strong>{{ msg }}..!</strong>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+      {% endif %}
+
+      <div class="card shadow-sm rounded-4 form-card">
+        <div class="card-body p-4">
+
+          <form name="frm" role="form"
+                action="{% url 'user_edu_qualification_add' %}"
+                method="post"
+                enctype="multipart/form-data">
             {% csrf_token %}
-        <div class="row">
-            <div class="col">
-                <div class="form-group">
-                <label for="course">Course</label>
-                <input type="text" class="form-control" id="course" name="course" placeholder="course" required="required">
-                </div>
+
+            <div class="row g-3">
+              <div class="col-12 col-md-4">
+                <label for="course" class="form-label">Course</label>
+                <input type="text" class="form-control" id="course" name="course"
+                       placeholder="e.g. BSc Computer Science" required>
+              </div>
+
+              <div class="col-12 col-md-4">
+                <label for="institution" class="form-label">Institution</label>
+                <input type="text" class="form-control" id="institution" name="institution"
+                       placeholder="e.g. ABC College" required>
+              </div>
+
+              <div class="col-12 col-md-4">
+                <label for="university" class="form-label">University</label>
+                <input type="text" class="form-control" id="university" name="university"
+                       placeholder="e.g. Kerala University" required>
+              </div>
+
+              <div class="col-12 col-md-6">
+                <label for="percentile" class="form-label">Percentile (%)</label>
+                <input type="text" class="form-control" id="percentile" name="percentile"
+                       placeholder="e.g. 78" required>
+                <div class="form-text">Enter a number like 75 or 75.5</div>
+              </div>
+
+              <div class="col-12 col-md-6">
+                <label for="year" class="form-label">Month/Year</label>
+                <input type="month" class="form-control" id="year" name="year" required>
+              </div>
+
+              <div class="col-12">
+                <label for="certificate" class="form-label">Certificate (PDF/Image)</label>
+                <input type="file" class="form-control" id="certificate" name="certificate"
+                       accept=".pdf,.jpg,.jpeg,.png,.doc,.docx">
+                <div class="form-text">Accepted: PDF, JPG, PNG, DOC, DOCX</div>
+              </div>
             </div>
-            <div class="col">
-                <div class="form-group">
-                <label for="institution">Institution</label>
-                <input type="text" class="form-control" id="institution" name="institution" placeholder="institution" required="required">
-                </div>
+
+            <hr class="my-4">
+
+            <div class="d-flex flex-column flex-sm-row gap-2 justify-content-end">
+              <button type="reset" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-counterclockwise me-1"></i> Reset
+              </button>
+              <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check2-circle me-1"></i> Add
+              </button>
             </div>
-            <div class="col">
-            
-                <div class="form-group">
-                <label for="university">University</label>
-                <input type="text" class="form-control" id="university" name="university" placeholder="university " required="required">
-                </div>
-            </div>
+
+          </form>
+
         </div>
-        <div class="row">
-            <div class="col">
-            
-                <div class="form-group">
-                <label for="percentile">Percentile %</label>
-                <input type="text" class="form-control" id="percentile" name="percentile" placeholder="percentile " required="required">
-                </div>
-            </div>
-            <div class="col">
-                <div class="form-group">
-                <label for="year">Month/Year</label>
-                <input type="month" class="form-control" id="year" name="year" placeholder="year " required="required">
-                </div>
-            </div>
-        </div>
-        <div class="form-group mt-5">
-            <button type="submit" class="btn btn-primary" id="bt" name="bt">Add</button>
-            <button type="reset" class="btn btn-primary" id="rt" name="rt">Reset</button>
-        </div>
-        {% comment %} {{msg}} {% endcomment %}
-    </form>
+      </div>
+
+    </div>
+  </div>
 </div>
-</center>
 {% endblock %}

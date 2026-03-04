@@ -4,38 +4,32 @@
 
 {% block body %}
 <style>
-  /* Page spacing */
   .page-title { font-weight: 600; letter-spacing: .2px; }
 
-  /* Card polish */
   .card { border: 1px solid #eef2f7 !important; }
   .card-header-lite { font-weight: 600; font-size: .95rem; }
+
   .kpi-card { height: 100%; }
   .kpi-value { font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
 
-  /* Chart containers */
   .chart-card { min-height: 260px; }
 
-  /* Right column sticky (desktop only) */
   @media (min-width: 992px) {
     .sticky-news { position: sticky; top: 76px; }
   }
 
-  /* List items */
   .news-item + .news-item {
     border-top: 1px solid #f0f3f8;
     padding-top: .75rem;
     margin-top: .75rem;
   }
 
-  /* Small doughnut */
   .chart-sm {
     max-width: 220px;
     height: 220px;
     margin: 0 auto;
   }
 
-  /* News thumbnail */
   .news-thumb {
     width: 64px;
     height: 64px;
@@ -45,6 +39,7 @@
     background: #f8fafc;
     flex: 0 0 auto;
   }
+
   .news-thumb-fallback{
     width: 64px;
     height: 64px;
@@ -78,9 +73,11 @@
                 <a href="{% url 'user_ward_member_search' %}" class="btn btn-primary">
                   <i class="bi bi-search me-1"></i> Find Member
                 </a>
+
                 <a href="{% url 'user_panchayat_messages_view' %}" class="btn btn-outline-secondary">
                   <i class="bi bi-chat-dots me-1"></i> Panchayat Messages
                 </a>
+
                 <a href="{% url 'user_ward_messages_view' %}" class="btn btn-outline-secondary">
                   <i class="bi bi-chat-left-text me-1"></i> Ward Messages
                 </a>
@@ -169,45 +166,9 @@
         </div>
       </div>
 
-      <!-- Quick Actions -->
-      <div class="mt-3">
-        <div class="card-header-lite mb-2">Quick Actions</div>
-        <div class="row g-3">
-          <div class="col-12 col-md-4">
-            <div class="card shadow-sm rounded-4 h-100">
-              <div class="card-body d-flex flex-column">
-                <div class="fw-semibold mb-1">Find Member</div>
-                <div class="text-muted small mb-3">Search ward members quickly.</div>
-                <a href="{% url 'user_ward_member_search' %}" class="btn btn-primary mt-auto w-100">Open</a>
-              </div>
-            </div>
-          </div>
-
-          <div class="col-12 col-md-4">
-            <div class="card shadow-sm rounded-4 h-100">
-              <div class="card-body d-flex flex-column">
-                <div class="fw-semibold mb-1">Panchayat Message</div>
-                <div class="text-muted small mb-3">View messages sent to Panchayat.</div>
-                <a href="{% url 'user_panchayat_messages_view' %}" class="btn btn-success mt-auto w-100">Open</a>
-              </div>
-            </div>
-          </div>
-
-          <div class="col-12 col-md-4">
-            <div class="card shadow-sm rounded-4 h-100">
-              <div class="card-body d-flex flex-column">
-                <div class="fw-semibold mb-1">Ward Member Message</div>
-                <div class="text-muted small mb-3">View ward member messages.</div>
-                <a href="{% url 'user_ward_messages_view' %}" class="btn btn-warning mt-auto w-100">Open</a>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
     </div>
 
-    <!-- RIGHT: NEWS -->
+    <!-- RIGHT COLUMN -->
     <div class="col-12 col-lg-4">
       <div class="sticky-news">
 
@@ -223,35 +184,22 @@
 
             {% if panchayat_news_list %}
               {% for n in panchayat_news_list %}
-                <div class="news-item d-flex gap-2 align-items-start">
+              <div class="news-item d-flex gap-2 align-items-start">
 
-                  {# Thumbnail if the file is an image #}
-                  {% if n.file_name %}
-                    {% with n.file_name|lower as fname %}
-                      {% if fname|slice:"-4:" == ".jpg" or fname|slice:"-5:" == ".jpeg" or fname|slice:"-4:" == ".png" or fname|slice:"-5:" == ".webp" or fname|slice:"-4:" == ".gif" %}
-                        <img
-                          src="/static/myapp/media/{{ n.file_name }}"
-                          alt="news"
-                          class="news-thumb"
-                        />
-                      {% else %}
-                        <div class="news-thumb-fallback">
-                          <i class="bi bi-file-earmark-text fs-4 text-secondary"></i>
-                        </div>
-                      {% endif %}
-                    {% endwith %}
-                  {% else %}
-                    <div class="news-thumb-fallback">
-                      <i class="bi bi-newspaper fs-4 text-secondary"></i>
-                    </div>
-                  {% endif %}
-
-                  <div class="flex-grow-1">
-                    <div class="fw-semibold">{{ n.title }}</div>
-                    <div class="text-muted small">{{ n.dt }} {{ n.tm }}</div>
+                {% if n.file_name %}
+                  <img src="/static/myapp/media/{{ n.file_name }}" class="news-thumb">
+                {% else %}
+                  <div class="news-thumb-fallback">
+                    <i class="bi bi-newspaper fs-4 text-secondary"></i>
                   </div>
+                {% endif %}
 
+                <div class="flex-grow-1">
+                  <div class="fw-semibold">{{ n.title }}</div>
+                  <div class="text-muted small">{{ n.dt }} {{ n.tm }}</div>
                 </div>
+
+              </div>
               {% endfor %}
             {% else %}
               <div class="text-muted small">No panchayat news.</div>
@@ -260,7 +208,7 @@
         </div>
 
         <!-- Ward News -->
-        <div class="card shadow-sm rounded-4">
+        <div class="card shadow-sm rounded-4 mb-3">
           <div class="card-body">
             <div class="d-flex justify-content-between align-items-center mb-2">
               <div class="card-header-lite">Ward News</div>
@@ -271,37 +219,59 @@
 
             {% if ward_news_list %}
               {% for n in ward_news_list %}
+              <div class="news-item d-flex gap-2 align-items-start">
+
+                {% if n.file_name %}
+                  <img src="/static/myapp/media/{{ n.file_name }}" class="news-thumb">
+                {% else %}
+                  <div class="news-thumb-fallback">
+                    <i class="bi bi-newspaper fs-4 text-secondary"></i>
+                  </div>
+                {% endif %}
+
+                <div class="flex-grow-1">
+                  <div class="fw-semibold">{{ n.title }}</div>
+                  <div class="text-muted small">Ward {{ n.ward_no }} • {{ n.dt }}</div>
+                </div>
+
+              </div>
+              {% endfor %}
+            {% else %}
+              <div class="text-muted small">No ward news.</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Notifications -->
+        <div class="card shadow-sm rounded-4">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <div class="card-header-lite">Notifications</div>
+              <small class="text-muted">Recent updates</small>
+            </div>
+
+            {% if notifications %}
+              {% for n in notifications %}
                 <div class="news-item d-flex gap-2 align-items-start">
 
-                  {% if n.file_name %}
-                    {% with n.file_name|lower as fname %}
-                      {% if fname|slice:"-4:" == ".jpg" or fname|slice:"-5:" == ".jpeg" or fname|slice:"-4:" == ".png" or fname|slice:"-5:" == ".webp" or fname|slice:"-4:" == ".gif" %}
-                        <img
-                          src="/static/myapp/media/{{ n.file_name }}"
-                          alt="news"
-                          class="news-thumb"
-                        />
-                      {% else %}
-                        <div class="news-thumb-fallback">
-                          <i class="bi bi-file-earmark-text fs-4 text-secondary"></i>
-                        </div>
-                      {% endif %}
-                    {% endwith %}
-                  {% else %}
-                    <div class="news-thumb-fallback">
-                      <i class="bi bi-newspaper fs-4 text-secondary"></i>
-                    </div>
-                  {% endif %}
+                  <div class="news-thumb-fallback">
+                    <i class="bi bi-bell fs-4 text-secondary"></i>
+                  </div>
 
                   <div class="flex-grow-1">
                     <div class="fw-semibold">{{ n.title }}</div>
-                    <div class="text-muted small">Ward {{ n.ward_no }} • {{ n.dt }}</div>
+                    <div class="small text-muted">{{ n.detail }}</div>
+                    <div class="small text-muted">{{ n.dt }} {{ n.tm }}</div>
+
+                    {% if n.link %}
+                      <a href="{% url n.link %}" class="btn btn-sm btn-outline-primary mt-2">Open</a>
+                    {% endif %}
                   </div>
 
                 </div>
               {% endfor %}
             {% else %}
-              <div class="text-muted small">No ward news.</div>
+              <div class="text-muted small">No notifications yet.</div>
             {% endif %}
           </div>
         </div>
@@ -330,28 +300,19 @@
       ward: Number("{{ analytics.ward_messages_count|default:'0' }}")
     };
 
-    const appsAllZero = (apps.pending + apps.open + apps.close + apps.reject) === 0;
-    const msgAllZero = (msgs.panchayat + msgs.ward) === 0;
-
-    // Dummy data if everything is 0
-    const appsData = appsAllZero ? [4, 3, 2, 1] : [apps.pending, apps.open, apps.close, apps.reject];
-    const msgData  = msgAllZero ? [5, 2] : [msgs.panchayat, msgs.ward];
+    const appsData = [apps.pending, apps.open, apps.close, apps.reject];
+    const msgData = [msgs.panchayat, msgs.ward];
 
     new Chart(appCanvas, {
       type: "doughnut",
       data: {
         labels: ["Pending", "Open", "Closed", "Rejected"],
-        datasets: [{
-          data: appsData,
-          cutout: "65%"
-        }]
+        datasets: [{ data: appsData, cutout: "65%" }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: {
-          legend: { position: "bottom", labels: { boxWidth: 12 } }
-        }
+        plugins: { legend: { position: "bottom", labels: { boxWidth: 12 } } }
       }
     });
 
@@ -364,7 +325,7 @@
       options: {
         responsive: true,
         plugins: { legend: { display: false } },
-        scales: { y: { beginAtZero: true } }
+        scales: { y: { beginAtZero: true, precision: 0 } }
       }
     });
   });
