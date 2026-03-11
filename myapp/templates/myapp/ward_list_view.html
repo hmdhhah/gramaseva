@@ -1,0 +1,7 @@
+<label for="ward_no" class="label-pro">Ward No</label>
+<select name="ward_no" id="ward_no" class="custom-select select-pro" required>
+    <option value="">Select Ward</option>
+    {% for ward in ward_list %}
+    <option value="{{ ward }}">{{ ward }}</option>
+    {% endfor %}
+</select>

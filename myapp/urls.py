@@ -25,6 +25,7 @@ urlpatterns = [
     path('district_list_view', views.district_list_view, name='district_list_view'),
     path('block_list_view', views.block_list_view, name='block_list_view'),
     path('panchayat_list_view', views.panchayat_list_view, name='panchayat_list_view'),
+    path('ward_list_view', views.ward_list_view, name='ward_list_view'),
     # path('login/<str:role>/', views.login_view, name='login_view'),
 
     ############## ADMIN ###################3

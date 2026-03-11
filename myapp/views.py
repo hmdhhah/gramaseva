@@ -47,6 +47,18 @@ def panchayat_list_view(request):
     context = {'block_id':block_id,'panchayat_list':p_l}
     return render(request, './myapp/panchayat_list_view.html',context)
 
+def ward_list_view(request):
+    panchayat_id = str(request.GET.get('panchayat_id', '')).strip()
+    if not panchayat_id.isdigit():
+        return render(request, './myapp/ward_list_view.html', {'panchayat_id': '', 'ward_list': []})
+    panchayat_id = int(panchayat_id)
+    panchayat_obj = panchayat_settings.objects.filter(id=panchayat_id).first()
+    ward_list = []
+    if panchayat_obj and str(panchayat_obj.ward_count).isdigit():
+        ward_list = [str(i + 1) for i in range(int(panchayat_obj.ward_count))]
+    context = {'panchayat_id': panchayat_id, 'ward_list': ward_list}
+    return render(request, './myapp/ward_list_view.html', context)
+
 ############# ADMIN #######################
 def login_view(request, role):
 
@@ -615,12 +627,12 @@ from .models import ward_boundaries, public_facilities
 
 def user_login_check(request):
     if request.method == 'POST':
-        
-        user_input = request.POST.get('captcha', '')
-        real_captcha = request.session.get('captcha_text', '')
-        # if user_input.upper() != real_captcha:
-        #     context = {'msg': 'Invalid Captcha'}
-        #     return render(request, 'myapp/user_login.html',context)
+        user_input = str(request.POST.get('captcha', '')).strip().upper()
+        real_captcha = str(request.session.get('captcha_text', '')).strip().upper()
+        request.session.pop('captcha_text', None)
+        if not user_input or user_input != real_captcha:
+            context = {'msg': 'Invalid CAPTCHA', 'random': random.random()}
+            return render(request, 'myapp/user_login.html', context)
             
         uname = request.POST.get('uname')
         passwd = request.POST.get('passwd')
@@ -631,10 +643,10 @@ def user_login_check(request):
             user_obj = ul[0]
             ud = user_details.objects.filter(user_id=user_obj.id).first()
             if ud is None:
-                context = {'msg': 'Profile not found. Please contact Panchayat office.'}
+                context = {'msg': 'Profile not found. Please contact Panchayat office.', 'random': random.random()}
                 return render(request, 'myapp/user_login.html', context)
             if str(ud.status).lower() != 'ok':
-                context = {'msg': 'Your account is pending Ward Member approval.'}
+                context = {'msg': 'Your account is pending Ward Member approval.', 'random': random.random()}
                 return render(request, 'myapp/user_login.html', context)
 
             request.session['user_id'] = ul[0].id
@@ -643,10 +655,10 @@ def user_login_check(request):
             #send_mail('Login','welcome'+uname,uname)
             return render(request, 'myapp/user_home.html',context)
         else:
-            context = {'msg': 'Invalid Credentials'}
+            context = {'msg': 'Invalid Credentials', 'random': random.random()}
             return render(request, 'myapp/user_login.html',context)
     else:
-        return render(request, 'myapp/user_login.html')
+        return render(request, 'myapp/user_login.html', {'random': random.random()})
 
 
 def user_home(request):
@@ -1933,17 +1945,25 @@ def panchayat_ward_member_delete(request):
         uname = request.session['user_name']
         print(uname)
     except:
-        return admin_login(request)
+        return panchayat_login(request)
 
-    id = request.GET.get('id')
-    print('id = '+id)
-
-
-    md = ward_member_details.objects.get(id=int(id))
-    user_login.objects.filter(id=md.user_id).delete()
-    md.delete()
+    member_id = str(request.GET.get('id', '')).strip()
     pd = panchayat_settings.objects.get(user_id=int(request.session['user_id']))
     panchayat_id = pd.id
+
+    if not member_id.isdigit():
+        md_l = ward_member_details.objects.filter(panchayat_id=panchayat_id)
+        context = {'member_list': md_l, 'msg': 'Invalid ward member selection'}
+        return render(request, './myapp/panchayat_ward_member_view.html', context)
+
+    md = ward_member_details.objects.filter(id=int(member_id), panchayat_id=panchayat_id).first()
+    if md is None:
+        md_l = ward_member_details.objects.filter(panchayat_id=panchayat_id)
+        context = {'member_list': md_l, 'msg': 'Ward member not found'}
+        return render(request, './myapp/panchayat_ward_member_view.html', context)
+
+    user_login.objects.filter(id=md.user_id).delete()
+    md.delete()
     msg = 'Record Deleted'
     md_l = ward_member_details.objects.filter(panchayat_id=panchayat_id)
     context = {'member_list': md_l,'msg':msg}
@@ -2999,12 +3019,12 @@ from .models import user_details
 
 def employer_login_check(request):
     if request.method == 'POST':
-        
-        user_input = request.POST.get('captcha', '')
-        real_captcha = request.session.get('captcha_text', '')
-        # if user_input.upper() != real_captcha:
-        #     context = {'msg': 'Invalid Captcha'}
-        #     return render(request, 'myapp/user_login.html',context)
+        user_input = str(request.POST.get('captcha', '')).strip().upper()
+        real_captcha = str(request.session.get('captcha_text', '')).strip().upper()
+        request.session.pop('captcha_text', None)
+        if not user_input or user_input != real_captcha:
+            context = {'msg': 'Invalid CAPTCHA', 'random': random.random()}
+            return render(request, 'myapp/employer_login.html', context)
             
         uname = request.POST.get('uname')
         passwd = request.POST.get('passwd')
@@ -3016,10 +3036,10 @@ def employer_login_check(request):
             request.session['user_name'] = ul[0].uname
             return redirect('employer_home')
         else:
-            context = {'msg': 'Invalid Credentials'}
+            context = {'msg': 'Invalid Credentials', 'random': random.random()}
             return render(request, 'myapp/employer_login.html',context)
     else:
-        return render(request, 'myapp/employer_login.html')
+        return render(request, 'myapp/employer_login.html', {'random': random.random()})
 
 def employer_home(request):
     try:
@@ -3470,8 +3490,13 @@ def create_captcha_image(text, width=200, height=70):
         end = (random.randint(0, width), random.randint(0, height))
         draw.line([start, end], fill=(100, 100, 100), width=2)
 
-    # draw captcha text
-    text_width, text_height = draw.textsize(text, font=font)
+    # Pillow 10+ removed textsize(), so prefer textbbox() and keep a fallback.
+    try:
+        left, top, right, bottom = draw.textbbox((0, 0), text, font=font)
+        text_width = right - left
+        text_height = bottom - top
+    except AttributeError:
+        text_width, text_height = draw.textsize(text, font=font)
     x = (width - text_width) / 2
     y = (height - text_height) / 2
     draw.text((x, y), text, font=font, fill=fg)

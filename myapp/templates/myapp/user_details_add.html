@@ -179,9 +179,22 @@ Registration{% endblock %} {% block body %}
                   name="panchayat_id"
                   id="panchayat_id"
                   class="custom-select select-pro"
+                  onchange="loadWard()"
                   required
                 >
                   <option value="">Select Panchayat</option>
+                </select>
+              </div>
+
+              <div class="col-12 col-md-6 form-group" id="div5">
+                <label for="ward_no" class="label-pro">Ward No</label>
+                <select
+                  name="ward_no"
+                  id="ward_no"
+                  class="custom-select select-pro"
+                  required
+                >
+                  <option value="">Select Ward</option>
                 </select>
               </div>
             </div>
@@ -216,20 +229,8 @@ Registration{% endblock %} {% block body %}
               </div>
             </div>
 
-            <!-- Ward + House -->
+            <!-- House -->
             <div class="row">
-              <div class="col-12 col-md-6 form-group">
-                <label for="ward_no" class="mb-1" style="font-weight: 600"
-                  >Ward No</label
-                >
-                <input
-                  type="text"
-                  class="form-control"
-                  id="ward_no"
-                  name="ward_no"
-                  placeholder="Enter ward no"
-                />
-              </div>
               <div class="col-12 col-md-6 form-group">
                 <label for="house_no" class="mb-1" style="font-weight: 600"
                   >House No</label
@@ -332,7 +333,9 @@ Registration{% endblock %} {% block body %}
         document.getElementById("div3").innerHTML =
           '<label for="block_id" class="mb-1" style="font-weight:600;">Block</label><select name="block_id" id="block_id" class="form-control" onchange="loadPanchayat()" required><option value="">Select Block</option></select>';
         document.getElementById("div4").innerHTML =
-          '<label for="panchayat_id" class="mb-1" style="font-weight:600;">Panchayat</label><select name="panchayat_id" id="panchayat_id" class="form-control" required><option value="">Select Panchayat</option></select>';
+          '<label for="panchayat_id" class="mb-1" style="font-weight:600;">Panchayat</label><select name="panchayat_id" id="panchayat_id" class="form-control" onchange="loadWard()" required><option value="">Select Panchayat</option></select>';
+        document.getElementById("div5").innerHTML =
+          '<label for="ward_no" class="label-pro">Ward No</label><select name="ward_no" id="ward_no" class="custom-select select-pro" required><option value="">Select Ward</option></select>';
       }
     };
     xhttp.open(
@@ -351,7 +354,9 @@ Registration{% endblock %} {% block body %}
         document.getElementById("div3").innerHTML = this.responseText;
         // reset downstream
         document.getElementById("div4").innerHTML =
-          '<label for="panchayat_id" class="mb-1" style="font-weight:600;">Panchayat</label><select name="panchayat_id" id="panchayat_id" class="form-control" required><option value="">Select Panchayat</option></select>';
+          '<label for="panchayat_id" class="mb-1" style="font-weight:600;">Panchayat</label><select name="panchayat_id" id="panchayat_id" class="form-control" onchange="loadWard()" required><option value="">Select Panchayat</option></select>';
+        document.getElementById("div5").innerHTML =
+          '<label for="ward_no" class="label-pro">Ward No</label><select name="ward_no" id="ward_no" class="custom-select select-pro" required><option value="">Select Ward</option></select>';
       }
     };
     xhttp.open(
@@ -368,11 +373,34 @@ Registration{% endblock %} {% block body %}
     xhttp.onreadystatechange = function () {
       if (this.readyState === 4 && this.status === 200) {
         document.getElementById("div4").innerHTML = this.responseText;
+        document.getElementById("div5").innerHTML =
+          '<label for="ward_no" class="label-pro">Ward No</label><select name="ward_no" id="ward_no" class="custom-select select-pro" required><option value="">Select Ward</option></select>';
       }
     };
     xhttp.open(
       "GET",
       "../myapp/panchayat_list_view?block_id=" + sel.value,
+      true,
+    );
+    xhttp.send();
+  }
+
+  function loadWard() {
+    var sel = document.getElementById("panchayat_id");
+    if (!sel || !sel.value) {
+      document.getElementById("div5").innerHTML =
+        '<label for="ward_no" class="label-pro">Ward No</label><select name="ward_no" id="ward_no" class="custom-select select-pro" required><option value="">Select Ward</option></select>';
+      return;
+    }
+    var xhttp = new XMLHttpRequest();
+    xhttp.onreadystatechange = function () {
+      if (this.readyState === 4 && this.status === 200) {
+        document.getElementById("div5").innerHTML = this.responseText;
+      }
+    };
+    xhttp.open(
+      "GET",
+      "../myapp/ward_list_view?panchayat_id=" + sel.value,
       true,
     );
     xhttp.send();
