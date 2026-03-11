@@ -1,0 +1,76 @@
+{% extends 'myapp/ward_base.html' %}
+{% block title %}Ward Map{% endblock %}
+{% block body %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+<style>
+  #wardMap { height: 72vh; border-radius: 12px; border: 1px solid #e5e7eb; }
+  .legend-pill { font-size: 12px; padding: 4px 8px; border-radius: 999px; border:1px solid #d1d5db; background:#fff; }
+</style>
+<div class="container-fluid">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">Ward GIS Map</h4>
+    <div class="d-flex gap-2">
+      <span class="legend-pill">Ward Boundary</span>
+      <span class="legend-pill">Member Houses</span>
+      <span class="legend-pill">Complaints</span>
+      <span class="legend-pill">Facilities</span>
+    </div>
+  </div>
+  <div id="wardMap"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+  (function () {
+    const map = L.map('wardMap').setView([10.8505, 76.2711], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    const latLngPoints = [];
+    const boundaryRaw = {{ boundary_geojson|default:'""'|safe }};
+    if (boundaryRaw) {
+      try {
+        const layer = L.geoJSON(boundaryRaw, {
+          style: { color: '#1d4ed8', weight: 3, fillColor: '#93c5fd', fillOpacity: 0.2 }
+        }).addTo(map);
+        if (layer.getBounds && layer.getBounds().isValid()) {
+          const b = layer.getBounds();
+          latLngPoints.push(b.getSouthWest(), b.getNorthEast());
+        }
+      } catch (e) {}
+    }
+
+    const houses = {{ houses_json|safe }};
+    houses.forEach(h => {
+      const m = L.circleMarker([parseFloat(h.lat), parseFloat(h.lng)], {
+        radius: 6, color: '#16a34a', fillColor: '#22c55e', fillOpacity: 0.9
+      }).addTo(map).bindPopup('<b>House</b><br>' + h.label);
+      latLngPoints.push(m.getLatLng());
+    });
+
+    const complaints = {{ complaints_json|safe }};
+    complaints.forEach(c => {
+      const m = L.circleMarker([parseFloat(c.lat), parseFloat(c.lng)], {
+        radius: 7, color: '#dc2626', fillColor: '#ef4444', fillOpacity: 0.9
+      }).addTo(map).bindPopup('<b>Complaint</b><br>' + c.label);
+      latLngPoints.push(m.getLatLng());
+    });
+
+    const facilities = {{ facilities_json|safe }};
+    facilities.forEach(f => {
+      const m = L.circleMarker([parseFloat(f.lat), parseFloat(f.lng)], {
+        radius: 6, color: '#a16207', fillColor: '#f59e0b', fillOpacity: 0.9
+      }).addTo(map).bindPopup('<b>Facility</b><br>' + f.label);
+      latLngPoints.push(m.getLatLng());
+    });
+
+    if (latLngPoints.length > 0) {
+      try {
+        map.fitBounds(L.latLngBounds(latLngPoints).pad(0.15));
+      } catch (e) {}
+    }
+  })();
+</script>
+{% endblock %}

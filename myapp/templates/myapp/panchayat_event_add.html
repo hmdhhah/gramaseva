@@ -1,0 +1,43 @@
+{% extends 'myapp/panchayat_base.html' %}
+{% block title %}Add Event{% endblock %}
+{% block body %}
+<div class="container-fluid">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">Add Panchayat Event</h4>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'panchayat_event_view' %}">View Calendar</a>
+  </div>
+
+  {% if msg %}<div class="alert alert-info">{{ msg }}</div>{% endif %}
+
+  <div class="card shadow-sm border-0">
+    <div class="card-body">
+      <form method="post" class="row g-3">
+        {% csrf_token %}
+        <div class="col-12 col-md-6">
+          <label class="form-label">Title</label>
+          <input class="form-control" type="text" name="title" required>
+        </div>
+        <div class="col-12 col-md-3">
+          <label class="form-label">Date</label>
+          <input class="form-control" type="date" name="event_date" required>
+        </div>
+        <div class="col-12 col-md-3">
+          <label class="form-label">Time</label>
+          <input class="form-control" type="time" name="event_time">
+        </div>
+        <div class="col-12 col-md-6">
+          <label class="form-label">Venue</label>
+          <input class="form-control" type="text" name="venue" required>
+        </div>
+        <div class="col-12">
+          <label class="form-label">Description</label>
+          <textarea class="form-control" rows="3" name="descrp"></textarea>
+        </div>
+        <div class="col-12">
+          <button class="btn btn-primary" type="submit">Add Event</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

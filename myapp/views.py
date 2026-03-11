@@ -1,4 +1,5 @@
 from django.shortcuts import render, redirect
+import json
 
 # Create your views here.
 from django.db.models import Max
@@ -609,6 +610,8 @@ def admin_panchayat_forms_delete(request):
 ############## Public User ####################
 from .models import user_details
 from .models import employer_details, job_postings, job_applications, user_resumes, job_bookmarks
+from .models import user_complaints, panchayat_events
+from .models import ward_boundaries, public_facilities
 
 def user_login_check(request):
     if request.method == 'POST':
@@ -659,6 +662,7 @@ def user_home(request):
 
     panchayat_news_list = []
     ward_news_list = []
+    upcoming_events = []
     notifications = []
 
     # analytics defaults
@@ -682,6 +686,10 @@ def user_home(request):
         panchayat_id=ud.panchayat_id,
         ward_no=ud.ward_no
     ).order_by('-id')[:5]
+    upcoming_events = panchayat_events.objects.filter(
+        panchayat_id=ud.panchayat_id,
+        status='active'
+    ).order_by('event_date', 'event_time')[:6]
 
     analytics["ward_member_count"] = ward_member_details.objects.filter(
         panchayat_id=ud.panchayat_id,
@@ -776,6 +784,17 @@ def user_home(request):
                 'kind': 'application',
             })
 
+        complaint_qs = user_complaints.objects.filter(user_id=user_id).exclude(status='Pending').order_by('-id')[:6]
+        for cp in complaint_qs:
+            notifications.append({
+                'title': 'Complaint ' + str(cp.status).title(),
+                'detail': cp.title,
+                'dt': (cp.udt if cp.udt else cp.dt),
+                'tm': (cp.utm if cp.utm else cp.tm),
+                'link': 'user_complaint_view',
+                'kind': 'complaint',
+            })
+
         notifications = sorted(
             notifications,
             key=lambda n: str(n.get('dt', '')) + ' ' + str(n.get('tm', '')),
@@ -788,6 +807,7 @@ def user_home(request):
         "uname": uname,
         "panchayat_news_list": panchayat_news_list,
         "ward_news_list": ward_news_list,
+        "upcoming_events": upcoming_events,
         "notifications": notifications,
         "analytics": analytics,
     }
@@ -1147,6 +1167,77 @@ def user_job_application_withdraw(request):
     app_obj.save()
     return user_job_applications_history(request, 'Application withdrawn')
 
+def user_complaint_add(request):
+    try:
+        user_id = int(request.session['user_id'])
+    except:
+        return user_login_check(request)
+
+    msg = ''
+    if request.method == 'POST':
+        category = str(request.POST.get('category', '')).strip()
+        title = str(request.POST.get('title', '')).strip()
+        descrp = str(request.POST.get('descrp', '')).strip()
+        latitude = str(request.POST.get('latitude', '')).strip()
+        longitude = str(request.POST.get('longitude', '')).strip()
+        google_map_link = str(request.POST.get('google_map_link', '')).strip()
+        if (not google_map_link) and latitude and longitude:
+            google_map_link = 'https://maps.google.com/?q=' + latitude + ',' + longitude
+        ud = user_details.objects.filter(user_id=user_id).first()
+        if ud is None:
+            return user_login_check(request)
+        if not category or not title or not descrp:
+            msg = 'Please fill all complaint fields'
+        else:
+            dt = datetime.today().strftime('%Y-%m-%d')
+            tm = datetime.today().strftime('%H:%M:%S')
+            user_complaints.objects.create(
+                user_id=user_id,
+                panchayat_id=ud.panchayat_id,
+                ward_no=ud.ward_no,
+                category=category,
+                title=title,
+                descrp=descrp,
+                latitude=latitude,
+                longitude=longitude,
+                google_map_link=google_map_link,
+                dt=dt,
+                tm=tm,
+                status='Pending',
+                remarks='',
+                udt=dt,
+                utm=tm
+            )
+            msg = 'Complaint submitted'
+
+    complaint_list = user_complaints.objects.filter(user_id=user_id).order_by('-id')
+    context = {'complaint_list': complaint_list, 'msg': msg}
+    return render(request, './myapp/user_complaint_add.html', context)
+
+def user_complaint_view(request):
+    try:
+        user_id = int(request.session['user_id'])
+    except:
+        return user_login_check(request)
+    complaint_list = user_complaints.objects.filter(user_id=user_id).order_by('-id')
+    context = {'complaint_list': complaint_list, 'msg': ''}
+    return render(request, './myapp/user_complaint_view.html', context)
+
+def user_event_calendar_view(request):
+    try:
+        user_id = int(request.session['user_id'])
+    except:
+        return user_login_check(request)
+    ud = user_details.objects.filter(user_id=user_id).first()
+    if ud is None:
+        return user_login_check(request)
+    event_list = panchayat_events.objects.filter(
+        panchayat_id=ud.panchayat_id,
+        status='active'
+    ).order_by('event_date', 'event_time')
+    context = {'event_list': event_list, 'msg': ''}
+    return render(request, './myapp/user_event_calendar_view.html', context)
+
 def user_details_add(request):
     if request.method == 'POST':
 
@@ -1220,6 +1311,8 @@ def user_details_edit(request):
         ud.pin = request.POST.get('pin')
         ud.contact = request.POST.get('contact')
         ud.email = request.POST.get('email')
+        ud.latitude = str(request.POST.get('latitude', '')).strip()
+        ud.longitude = str(request.POST.get('longitude', '')).strip()
         ud.save()
 
         context = {
@@ -1943,6 +2036,176 @@ def panchayat_news_view(request):
     context = {'news_list': pm_l, 'msg': msg}
     return render(request, 'myapp/panchayat_news_view.html', context)
 
+def panchayat_event_add(request):
+    try:
+        user_id = int(request.session['user_id'])
+    except:
+        return panchayat_login(request)
+    pd = panchayat_settings.objects.filter(user_id=user_id).first()
+    if pd is None:
+        return panchayat_login(request)
+    if request.method == 'POST':
+        title = str(request.POST.get('title', '')).strip()
+        event_date = str(request.POST.get('event_date', '')).strip()
+        event_time = str(request.POST.get('event_time', '')).strip()
+        venue = str(request.POST.get('venue', '')).strip()
+        descrp = str(request.POST.get('descrp', '')).strip()
+        if title and event_date and venue:
+            dt = datetime.today().strftime('%Y-%m-%d')
+            tm = datetime.today().strftime('%H:%M:%S')
+            panchayat_events.objects.create(
+                panchayat_id=pd.id,
+                title=title,
+                event_date=event_date,
+                event_time=event_time,
+                venue=venue,
+                descrp=descrp,
+                created_by=user_id,
+                dt=dt,
+                tm=tm,
+                status='active'
+            )
+            msg = 'Event added'
+        else:
+            msg = 'Please fill required fields'
+        event_list = panchayat_events.objects.filter(panchayat_id=pd.id, status='active').order_by('event_date', 'event_time')
+        return render(request, 'myapp/panchayat_event_add.html', {'msg': msg, 'event_list': event_list})
+    event_list = panchayat_events.objects.filter(panchayat_id=pd.id, status='active').order_by('event_date', 'event_time')
+    return render(request, 'myapp/panchayat_event_add.html', {'msg': '', 'event_list': event_list})
+
+def panchayat_event_view(request):
+    try:
+        user_id = int(request.session['user_id'])
+    except:
+        return panchayat_login(request)
+    pd = panchayat_settings.objects.filter(user_id=user_id).first()
+    if pd is None:
+        return panchayat_login(request)
+    event_list = panchayat_events.objects.filter(panchayat_id=pd.id, status='active').order_by('event_date', 'event_time')
+    return render(request, 'myapp/panchayat_event_view.html', {'event_list': event_list, 'msg': ''})
+
+def panchayat_event_delete(request):
+    try:
+        user_id = int(request.session['user_id'])
+    except:
+        return panchayat_login(request)
+    pd = panchayat_settings.objects.filter(user_id=user_id).first()
+    if pd is None:
+        return panchayat_login(request)
+    try:
+        event_id = int(request.GET.get('id', 0))
+    except:
+        event_id = 0
+    if event_id > 0:
+        panchayat_events.objects.filter(id=event_id, panchayat_id=pd.id).update(status='deleted')
+        msg = 'Event removed'
+    else:
+        msg = 'Event not found'
+    event_list = panchayat_events.objects.filter(panchayat_id=pd.id, status='active').order_by('event_date', 'event_time')
+    return render(request, 'myapp/panchayat_event_view.html', {'event_list': event_list, 'msg': msg})
+
+def panchayat_ward_boundary_add(request):
+    try:
+        user_id = int(request.session['user_id'])
+    except:
+        return panchayat_login(request)
+    pd = panchayat_settings.objects.filter(user_id=user_id).first()
+    if pd is None:
+        return panchayat_login(request)
+    msg = ''
+    if request.method == 'POST':
+        ward_no = str(request.POST.get('ward_no', '')).strip()
+        geojson_data = str(request.POST.get('geojson_data', '')).strip()
+        if not ward_no or not geojson_data:
+            msg = 'Ward and GeoJSON are required'
+        else:
+            obj = ward_boundaries.objects.filter(
+                panchayat_id=pd.id, ward_no=ward_no, status='active'
+            ).first()
+            if obj:
+                obj.geojson_data = geojson_data
+                obj.save()
+                msg = 'Ward boundary updated'
+            else:
+                ward_boundaries.objects.create(
+                    panchayat_id=pd.id,
+                    ward_no=ward_no,
+                    geojson_data=geojson_data,
+                    status='active'
+                )
+                msg = 'Ward boundary added'
+    boundary_list = ward_boundaries.objects.filter(panchayat_id=pd.id, status='active').order_by('ward_no')
+    return render(request, 'myapp/panchayat_ward_boundary_add.html', {'boundary_list': boundary_list, 'msg': msg})
+
+def panchayat_ward_boundary_delete(request):
+    try:
+        user_id = int(request.session['user_id'])
+    except:
+        return panchayat_login(request)
+    pd = panchayat_settings.objects.filter(user_id=user_id).first()
+    if pd is None:
+        return panchayat_login(request)
+    try:
+        bid = int(request.GET.get('id', 0))
+    except:
+        bid = 0
+    if bid > 0:
+        ward_boundaries.objects.filter(id=bid, panchayat_id=pd.id).update(status='deleted')
+        msg = 'Boundary removed'
+    else:
+        msg = 'Boundary not found'
+    boundary_list = ward_boundaries.objects.filter(panchayat_id=pd.id, status='active').order_by('ward_no')
+    return render(request, 'myapp/panchayat_ward_boundary_add.html', {'boundary_list': boundary_list, 'msg': msg})
+
+def panchayat_facility_add(request):
+    try:
+        user_id = int(request.session['user_id'])
+    except:
+        return panchayat_login(request)
+    pd = panchayat_settings.objects.filter(user_id=user_id).first()
+    if pd is None:
+        return panchayat_login(request)
+    msg = ''
+    if request.method == 'POST':
+        facility_type = str(request.POST.get('facility_type', '')).strip()
+        name = str(request.POST.get('name', '')).strip()
+        latitude = str(request.POST.get('latitude', '')).strip()
+        longitude = str(request.POST.get('longitude', '')).strip()
+        if facility_type and name and latitude and longitude:
+            public_facilities.objects.create(
+                panchayat_id=pd.id,
+                facility_type=facility_type,
+                name=name,
+                latitude=latitude,
+                longitude=longitude,
+                status='active'
+            )
+            msg = 'Facility added'
+        else:
+            msg = 'Please fill all fields'
+    facility_list = public_facilities.objects.filter(panchayat_id=pd.id, status='active').order_by('facility_type', 'name')
+    return render(request, 'myapp/panchayat_facility_add.html', {'facility_list': facility_list, 'msg': msg})
+
+def panchayat_facility_delete(request):
+    try:
+        user_id = int(request.session['user_id'])
+    except:
+        return panchayat_login(request)
+    pd = panchayat_settings.objects.filter(user_id=user_id).first()
+    if pd is None:
+        return panchayat_login(request)
+    try:
+        fid = int(request.GET.get('id', 0))
+    except:
+        fid = 0
+    if fid > 0:
+        public_facilities.objects.filter(id=fid, panchayat_id=pd.id).update(status='deleted')
+        msg = 'Facility removed'
+    else:
+        msg = 'Facility not found'
+    facility_list = public_facilities.objects.filter(panchayat_id=pd.id, status='active').order_by('facility_type', 'name')
+    return render(request, 'myapp/panchayat_facility_add.html', {'facility_list': facility_list, 'msg': msg})
+
 
 def panchayat_user_messages_view(request):
     user_id = request.session['user_id']
@@ -2585,6 +2848,139 @@ def ward_user_messages_reply(request):
         context = { 'message_id': message_id}
         return render(request, './myapp/ward_user_messages_reply.html', context)
 
+def ward_complaint_view(request):
+    try:
+        user_id = int(request.session['user_id'])
+    except:
+        return ward_login(request)
+    wd = ward_member_details.objects.filter(user_id=user_id).first()
+    if wd is None:
+        return ward_login(request)
+    complaint_list = user_complaints.objects.filter(
+        panchayat_id=wd.panchayat_id,
+        ward_no=wd.ward_no
+    ).order_by('-id')
+    context = {'complaint_list': complaint_list, 'msg': ''}
+    return render(request, 'myapp/ward_complaint_view.html', context)
+
+def ward_complaint_status_update(request):
+    try:
+        user_id = int(request.session['user_id'])
+    except:
+        return ward_login(request)
+    wd = ward_member_details.objects.filter(user_id=user_id).first()
+    if wd is None:
+        return ward_login(request)
+    if request.method != 'POST':
+        return ward_complaint_view(request)
+
+    try:
+        complaint_id = int(request.POST.get('complaint_id', 0))
+    except:
+        complaint_id = 0
+    new_status = str(request.POST.get('status', '')).strip()
+    remarks = str(request.POST.get('remarks', '')).strip()
+    allowed_statuses = ['Pending', 'In Progress', 'Resolved', 'Rejected']
+    if complaint_id <= 0 or new_status not in allowed_statuses:
+        complaint_list = user_complaints.objects.filter(
+            panchayat_id=wd.panchayat_id, ward_no=wd.ward_no
+        ).order_by('-id')
+        return render(request, 'myapp/ward_complaint_view.html', {'complaint_list': complaint_list, 'msg': 'Invalid complaint update'})
+
+    c_obj = user_complaints.objects.filter(
+        id=complaint_id,
+        panchayat_id=wd.panchayat_id,
+        ward_no=wd.ward_no
+    ).first()
+    if c_obj is not None:
+        c_obj.status = new_status
+        c_obj.remarks = remarks
+        c_obj.udt = datetime.today().strftime('%Y-%m-%d')
+        c_obj.utm = datetime.today().strftime('%H:%M:%S')
+        c_obj.save()
+        msg = 'Complaint updated'
+    else:
+        msg = 'Complaint not found'
+    complaint_list = user_complaints.objects.filter(
+        panchayat_id=wd.panchayat_id, ward_no=wd.ward_no
+    ).order_by('-id')
+    return render(request, 'myapp/ward_complaint_view.html', {'complaint_list': complaint_list, 'msg': msg})
+
+def ward_geo_map_view(request):
+    try:
+        user_id = int(request.session['user_id'])
+    except:
+        return ward_login(request)
+    wd = ward_member_details.objects.filter(user_id=user_id).first()
+    if wd is None:
+        return ward_login(request)
+
+    boundary_geojson = None
+    boundary_obj = ward_boundaries.objects.filter(
+        panchayat_id=wd.panchayat_id,
+        ward_no=wd.ward_no,
+        status='active'
+    ).first()
+    if boundary_obj:
+        try:
+            boundary_geojson = json.loads(boundary_obj.geojson_data)
+        except Exception:
+            boundary_geojson = None
+
+    houses = []
+    user_qs = user_details.objects.filter(
+        panchayat_id=wd.panchayat_id,
+        ward_no=wd.ward_no
+    )
+    for u in user_qs:
+        lat = str(getattr(u, 'latitude', '') or '').strip()
+        lng = str(getattr(u, 'longitude', '') or '').strip()
+        if lat and lng:
+            houses.append({
+                'lat': lat,
+                'lng': lng,
+                'label': 'House ' + str(u.house_no) + ' - ' + str(u.fname) + ' ' + str(u.lname),
+            })
+
+    complaints = []
+    complaint_qs = user_complaints.objects.filter(
+        panchayat_id=wd.panchayat_id,
+        ward_no=wd.ward_no
+    ).order_by('-id')
+    for c in complaint_qs:
+        lat = str(c.latitude or '').strip()
+        lng = str(c.longitude or '').strip()
+        if lat and lng:
+            complaints.append({
+                'lat': lat,
+                'lng': lng,
+                'label': str(c.category) + ': ' + str(c.title) + ' (' + str(c.status) + ')',
+            })
+
+    facilities = []
+    fac_qs = public_facilities.objects.filter(
+        panchayat_id=wd.panchayat_id,
+        status='active'
+    )
+    for f in fac_qs:
+        lat = str(f.latitude or '').strip()
+        lng = str(f.longitude or '').strip()
+        if lat and lng:
+            facilities.append({
+                'lat': lat,
+                'lng': lng,
+                'label': str(f.facility_type) + ' - ' + str(f.name),
+            })
+
+    context = {
+        'boundary_geojson': json.dumps(boundary_geojson) if boundary_geojson else '',
+        'houses_json': json.dumps(houses),
+        'complaints_json': json.dumps(complaints),
+        'facilities_json': json.dumps(facilities),
+        'msg': ''
+    }
+    return render(request, 'myapp/ward_geo_map_view.html', context)
+
 def ward_panchayat_settings_view(request):
     try:
         uname = request.session['user_name']
@@ -3065,7 +3461,7 @@ def create_captcha_image(text, width=200, height=70):
 
     # create blank image
     image = Image.new('RGB', (width, height), bg)
-    font = ImageFont.truetype("arial.ttf", 40)  # change to path to a valid TTF on your system
+    font = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial.ttf", 40) # change to path to a valid TTF on your system
     draw = ImageDraw.Draw(image)
 
     # draw random lines for noise

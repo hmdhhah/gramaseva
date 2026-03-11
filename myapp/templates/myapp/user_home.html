@@ -242,6 +242,29 @@
           </div>
         </div>
 
+        <!-- Upcoming Events -->
+        <div class="card shadow-sm rounded-4 mb-3">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <div class="card-header-lite">📅 Upcoming Events</div>
+              <a href="{% url 'user_event_calendar_view' %}" class="small text-decoration-none">
+                View all <i class="bi bi-arrow-right"></i>
+              </a>
+            </div>
+
+            {% if upcoming_events %}
+              {% for e in upcoming_events %}
+              <div class="news-item">
+                <div class="fw-semibold">{{ e.event_date }}{% if e.event_time %} {{ e.event_time }}{% endif %} - {{ e.title }}</div>
+                <div class="small text-muted">{{ e.venue }}</div>
+              </div>
+              {% endfor %}
+            {% else %}
+              <div class="text-muted small">No upcoming events.</div>
+            {% endif %}
+          </div>
+        </div>
+
         <!-- Notifications -->
         <div class="card shadow-sm rounded-4">
           <div class="card-body">

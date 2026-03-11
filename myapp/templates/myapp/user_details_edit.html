@@ -1,20 +1,16 @@
-{% extends 'myapp/user_base.html' %}
-{% load static %}
-{% block title %}User Registration{% endblock %}
-
-{% block body %}
+{% extends 'myapp/user_base.html' %} {% load static %} {% block title %}User
+Registration{% endblock %} {% block body %}
 
 <style>
-  input[readonly]{
-    background:#f8fafc;
-    cursor:not-allowed;
+  input[readonly] {
+    background: #f8fafc;
+    cursor: not-allowed;
   }
 </style>
 
 <div class="container-fluid">
   <div class="row justify-content-center">
     <div class="col-12 col-lg-10 col-xl-8">
-
       <div class="d-flex align-items-center justify-content-between mb-3">
         <h4 class="mb-0 fw-semibold">User Registration Details</h4>
         <span class="text-muted small">Update your profile information</span>
@@ -22,62 +18,45 @@
 
       <div class="card shadow-sm border-0 rounded-4">
         <div class="card-body p-4">
-
           {% if msg %}
-            <div class="alert alert-info rounded-3 mb-3" role="alert">
-              {{ msg }}
-            </div>
+          <div class="alert alert-info rounded-3 mb-3" role="alert">
+            {{ msg }}
+          </div>
           {% endif %}
 
-          <form role="form" name="frm" action="{% url 'user_details_edit' %}" method="post">
+          <form
+            role="form"
+            name="frm"
+            action="{% url 'user_details_edit' %}"
+            method="post"
+          >
             {% csrf_token %}
 
-			<!-- Location Details (Read-only) -->
-<div class="mt-2">
-  <div class="d-flex align-items-center justify-content-between">
-    <h6 class="mb-0">Location Details</h6>
-  </div>
-  <hr class="mt-2 mb-3">
-
-  <div class="row g-3">
-    <div class="col-12 col-md-6">
-      <label class="form-label">State</label>
-      <input type="text" class="form-control" value="{{ location.state }}" readonly>
-    </div>
-
-    <div class="col-12 col-md-6">
-      <label class="form-label">District</label>
-      <input type="text" class="form-control" value="{{ location.district }}" readonly>
-    </div>
-
-    <div class="col-12 col-md-6">
-      <label class="form-label">Block</label>
-      <input type="text" class="form-control" value="{{ location.block }}" readonly>
-    </div>
-
-    <div class="col-12 col-md-6">
-      <label class="form-label">Panchayat</label>
-      <input type="text" class="form-control" value="{{ location.panchayat }}" readonly>
-    </div>
-  </div>
-
-  <div class="alert alert-light border rounded-3 mt-3 mb-0">
-    To change location details, please contact admin.
-  </div>
-</div>
-
-<hr class="my-4">
 
             <!-- Name -->
             <div class="row g-3">
               <div class="col-12 col-md-6">
                 <label for="fname" class="form-label">First Name</label>
-                <input class="form-control" type="text" id="fname" name="fname" value="{{ ud.fname }}" required>
+                <input
+                  class="form-control"
+                  type="text"
+                  id="fname"
+                  name="fname"
+                  value="{{ ud.fname }}"
+                  required
+                />
               </div>
 
               <div class="col-12 col-md-6">
                 <label for="lname" class="form-label">Last Name</label>
-                <input class="form-control" type="text" id="lname" name="lname" value="{{ ud.lname }}" required>
+                <input
+                  class="form-control"
+                  type="text"
+                  id="lname"
+                  name="lname"
+                  value="{{ ud.lname }}"
+                  required
+                />
               </div>
 
               <!-- Gender -->
@@ -91,9 +70,17 @@
                       id="genderMale"
                       name="gender"
                       value="Male"
-                      {% if ud.gender == "Male" %}checked{% endif %}
+                      {%
+                      if
+                      ud.gender=""
+                      ="Male"
+                      %}checked{%
+                      endif
+                      %}
+                    />
+                    <label class="form-check-label" for="genderMale"
+                      >Male</label
                     >
-                    <label class="form-check-label" for="genderMale">Male</label>
                   </div>
 
                   <div class="form-check">
@@ -103,9 +90,17 @@
                       id="genderFemale"
                       name="gender"
                       value="Female"
-                      {% if ud.gender == "Female" %}checked{% endif %}
+                      {%
+                      if
+                      ud.gender=""
+                      ="Female"
+                      %}checked{%
+                      endif
+                      %}
+                    />
+                    <label class="form-check-label" for="genderFemale"
+                      >Female</label
                     >
-                    <label class="form-check-label" for="genderFemale">Female</label>
                   </div>
                 </div>
               </div>
@@ -113,48 +108,133 @@
               <!-- DOB -->
               <div class="col-12 col-md-6">
                 <label for="dob" class="form-label">Date of Birth</label>
-                <input type="date" class="form-control" id="dob" name="dob" value="{{ ud.dob }}">
+                <input
+                  type="date"
+                  class="form-control"
+                  id="dob"
+                  name="dob"
+                  value="{{ ud.dob }}"
+                />
               </div>
 
               <!-- Contact -->
               <div class="col-12 col-md-6">
                 <label for="contact" class="form-label">Contact</label>
-                <input type="text" class="form-control" id="contact" name="contact" value="{{ ud.contact }}" placeholder="Enter contact">
+                <input
+                  type="text"
+                  class="form-control"
+                  id="contact"
+                  name="contact"
+                  value="{{ ud.contact }}"
+                  placeholder="Enter contact"
+                />
               </div>
 
               <!-- Email -->
               <div class="col-12">
                 <label for="email" class="form-label">Email</label>
-                <input type="email" class="form-control" id="email" name="email" value="{{ ud.email }}" placeholder="Enter email id">
+                <input
+                  type="email"
+                  class="form-control"
+                  id="email"
+                  name="email"
+                  value="{{ ud.email }}"
+                  placeholder="Enter email id"
+                />
               </div>
 
               <!-- Address -->
               <div class="col-12">
                 <label for="addr" class="form-label">Address</label>
-                <input class="form-control" type="text" id="addr" name="addr" value="{{ ud.addr }}" placeholder="Street / House name">
+                <input
+                  class="form-control"
+                  type="text"
+                  id="addr"
+                  name="addr"
+                  value="{{ ud.addr }}"
+                  placeholder="Street / House name"
+                />
               </div>
 
               <!-- Pin -->
               <div class="col-12 col-md-4">
                 <label for="pin" class="form-label">PIN Code</label>
-                <input type="text" class="form-control" id="pin" name="pin" value="{{ ud.pin }}" placeholder="PIN">
+                <input
+                  type="text"
+                  class="form-control"
+                  id="pin"
+                  name="pin"
+                  value="{{ ud.pin }}"
+                  placeholder="PIN"
+                />
+              </div>
+
+              <div class="col-12 col-md-4">
+                <label for="latitude" class="form-label">House Latitude</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="latitude"
+                  name="latitude"
+                  value="{{ ud.latitude }}"
+                  placeholder="e.g. 10.123456"
+                />
+              </div>
+              <div class="col-12 col-md-4">
+                <label for="longitude" class="form-label">House Longitude</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="longitude"
+                  name="longitude"
+                  value="{{ ud.longitude }}"
+                  placeholder="e.g. 76.123456"
+                />
+              </div>
+              <div class="col-12">
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="btnUseHomeLocation">Use Current Location</button>
+                <span id="homeLocationInfo" class="small text-muted ms-2"></span>
               </div>
             </div>
 
-            <hr class="my-4">
+            <hr class="my-4" />
 
             <!-- Buttons -->
-            <div class="d-flex flex-column flex-sm-row gap-2 justify-content-end">
-              <button type="reset" class="btn btn-outline-secondary px-4">Reset</button>
+            <div
+              class="d-flex flex-column flex-sm-row gap-2 justify-content-end"
+            >
+              <button type="reset" class="btn btn-outline-secondary px-4">
+                Reset
+              </button>
               <button type="submit" class="btn btn-primary px-4">Update</button>
             </div>
-
           </form>
-
         </div>
       </div>
-
     </div>
   </div>
 </div>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const btn = document.getElementById("btnUseHomeLocation");
+    const latInput = document.getElementById("latitude");
+    const lngInput = document.getElementById("longitude");
+    const info = document.getElementById("homeLocationInfo");
+    if (!btn || !latInput || !lngInput) return;
+    btn.addEventListener("click", function () {
+      if (!navigator.geolocation) {
+        if (info) info.textContent = "Geolocation not supported.";
+        return;
+      }
+      if (info) info.textContent = "Fetching location...";
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        latInput.value = pos.coords.latitude.toFixed(6);
+        lngInput.value = pos.coords.longitude.toFixed(6);
+        if (info) info.textContent = "House location captured.";
+      }, function () {
+        if (info) info.textContent = "Unable to fetch location. Check browser permission.";
+      });
+    });
+  });
+</script>
 {% endblock %}

@@ -1,0 +1,66 @@
+{% extends 'myapp/ward_base.html' %}
+{% block title %}Ward Complaints{% endblock %}
+{% block body %}
+<div class="container-fluid">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">Ward Complaints</h4>
+    <small class="text-muted">Pending → In Progress → Resolved / Rejected</small>
+  </div>
+
+  {% if msg %}<div class="alert alert-info">{{ msg }}</div>{% endif %}
+
+  <div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-striped table-bordered mb-0 align-middle">
+          <thead>
+            <tr>
+              <th>Sl.No</th><th>Category</th><th>Citizen</th><th>Title</th><th>Description</th><th>Location</th><th>Status</th><th>Update</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in complaint_list %}
+            <tr>
+              <td>{{ forloop.counter }}</td>
+              <td>{{ c.category }}</td>
+              <td>{{ c.user_id }}</td>
+              <td>{{ c.title }}</td>
+              <td>{{ c.descrp }}</td>
+              <td>
+                {% if c.google_map_link %}
+                  <a class="btn btn-sm btn-outline-primary" href="{{ c.google_map_link }}" target="_blank">Open Map</a>
+                {% elif c.latitude and c.longitude %}
+                  <a class="btn btn-sm btn-outline-primary" href="https://maps.google.com/?q={{c.latitude}},{{c.longitude}}" target="_blank">Open Map</a>
+                {% else %}
+                  <span class="text-muted">-</span>
+                {% endif %}
+              </td>
+              <td>
+                <div>{{ c.status }}</div>
+                <small class="text-muted">{{ c.udt }} {{ c.utm }}</small>
+              </td>
+              <td style="min-width:240px;">
+                <form method="post" action="{% url 'ward_complaint_status_update' %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="complaint_id" value="{{ c.id }}">
+                  <select name="status" class="form-select form-select-sm mb-2" required>
+                    <option value="Pending" {% if c.status == 'Pending' %}selected{% endif %}>Pending</option>
+                    <option value="In Progress" {% if c.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                    <option value="Resolved" {% if c.status == 'Resolved' %}selected{% endif %}>Resolved</option>
+                    <option value="Rejected" {% if c.status == 'Rejected' %}selected{% endif %}>Rejected</option>
+                  </select>
+                  <input class="form-control form-control-sm mb-2" type="text" name="remarks" value="{{ c.remarks }}" placeholder="Remarks">
+                  <button class="btn btn-sm btn-primary" type="submit">Update</button>
+                </form>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="8" class="text-center text-muted py-4">No complaints for this ward.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

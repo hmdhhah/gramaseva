@@ -75,6 +75,13 @@ urlpatterns = [
 
     path('panchayat_news_add', views.panchayat_news_add, name='panchayat_news_add'),
     path('panchayat_news_view', views.panchayat_news_view, name='panchayat_news_view'),
+    path('panchayat_event_add', views.panchayat_event_add, name='panchayat_event_add'),
+    path('panchayat_event_view', views.panchayat_event_view, name='panchayat_event_view'),
+    path('panchayat_event_delete', views.panchayat_event_delete, name='panchayat_event_delete'),
+    path('panchayat_ward_boundary_add', views.panchayat_ward_boundary_add, name='panchayat_ward_boundary_add'),
+    path('panchayat_ward_boundary_delete', views.panchayat_ward_boundary_delete, name='panchayat_ward_boundary_delete'),
+    path('panchayat_facility_add', views.panchayat_facility_add, name='panchayat_facility_add'),
+    path('panchayat_facility_delete', views.panchayat_facility_delete, name='panchayat_facility_delete'),
 
     path('panchayat_user_messages_view', views.panchayat_user_messages_view, name='panchayat_user_messages_view'),
     path('panchayat_user_messages_reply',views.panchayat_user_messages_reply,name='panchayat_user_messages_reply'),
@@ -119,6 +126,9 @@ urlpatterns = [
 
     path('ward_user_messages_view', views.ward_user_messages_view, name='ward_user_messages_view'),
     path('ward_user_messages_reply', views.ward_user_messages_reply, name='ward_user_messages_reply'),
+    path('ward_complaint_view', views.ward_complaint_view, name='ward_complaint_view'),
+    path('ward_complaint_status_update', views.ward_complaint_status_update, name='ward_complaint_status_update'),
+    path('ward_geo_map_view', views.ward_geo_map_view, name='ward_geo_map_view'),
 
     path('ward_panchayat_settings_view', views.ward_panchayat_settings_view, name='ward_panchayat_settings_view'),
 
@@ -151,6 +161,9 @@ urlpatterns = [
     path('user_ward_messages_add', views.user_ward_messages_add, name='user_ward_messages_add'),
     path('user_ward_messages_view', views.user_ward_messages_view, name='user_ward_messages_view'),
     path('user_ward_messages_delete', views.user_ward_messages_delete, name='user_ward_messages_delete'),
+    path('user_complaint_add', views.user_complaint_add, name='user_complaint_add'),
+    path('user_complaint_view', views.user_complaint_view, name='user_complaint_view'),
+    path('user_event_calendar_view', views.user_event_calendar_view, name='user_event_calendar_view'),
 
     path('user_panchayat_settings_view',views.user_panchayat_settings_view,name='user_panchayat_settings_view'),
     path('user_panchayat_forms_view', views.user_panchayat_forms_view, name='user_panchayat_forms_view'),

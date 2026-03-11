@@ -1,0 +1,122 @@
+{% extends 'myapp/user_base.html' %}
+{% block title %}New Complaint{% endblock %}
+{% block body %}
+<div class="container-fluid">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">Complaint Management</h4>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'user_complaint_view' %}">View Status</a>
+  </div>
+
+  {% if msg %}<div class="alert alert-info">{{ msg }}</div>{% endif %}
+
+  <div class="card shadow-sm border-0 mb-3">
+    <div class="card-body">
+      <form method="post" class="row g-3">
+        {% csrf_token %}
+        <div class="col-12 col-md-4">
+          <label class="form-label">Category</label>
+          <select class="form-select" name="category" required>
+            <option value="">Select</option>
+            <option value="Road Damage">Road Damage</option>
+            <option value="Water Supply">Water Supply</option>
+            <option value="Waste Management">Waste Management</option>
+            <option value="Electricity">Electricity</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="col-12 col-md-8">
+          <label class="form-label">Title</label>
+          <input class="form-control" type="text" name="title" required>
+        </div>
+        <div class="col-12">
+          <label class="form-label">Description</label>
+          <textarea class="form-control" name="descrp" rows="3" required></textarea>
+        </div>
+        <div class="col-12 col-md-3">
+          <label class="form-label">Latitude</label>
+          <input class="form-control" type="text" id="latitude" name="latitude" placeholder="Auto from location">
+        </div>
+        <div class="col-12 col-md-3">
+          <label class="form-label">Longitude</label>
+          <input class="form-control" type="text" id="longitude" name="longitude" placeholder="Auto from location">
+        </div>
+        <div class="col-12 col-md-6">
+          <label class="form-label">Google Map Link</label>
+          <input class="form-control" type="text" id="google_map_link" name="google_map_link" placeholder="https://maps.google.com/?q=...">
+        </div>
+        <div class="col-12">
+          <button class="btn btn-outline-secondary btn-sm" type="button" id="btnUseLocation">Use Current Location</button>
+          <span id="locationInfo" class="small text-muted ms-2"></span>
+        </div>
+        <div class="col-12">
+          <button class="btn btn-primary" type="submit">Submit Complaint</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-striped table-bordered mb-0">
+          <thead>
+            <tr>
+              <th>Sl.No</th><th>Category</th><th>Title</th><th>Location</th><th>Status</th><th>Updated</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in complaint_list %}
+            <tr>
+              <td>{{ forloop.counter }}</td>
+              <td>{{ c.category }}</td>
+              <td>{{ c.title }}</td>
+              <td>
+                {% if c.google_map_link %}
+                  <a class="btn btn-sm btn-outline-primary" href="{{ c.google_map_link }}" target="_blank">Open Map</a>
+                {% elif c.latitude and c.longitude %}
+                  <a class="btn btn-sm btn-outline-primary" href="https://maps.google.com/?q={{c.latitude}},{{c.longitude}}" target="_blank">Open Map</a>
+                {% else %}
+                  <span class="text-muted">-</span>
+                {% endif %}
+              </td>
+              <td>{{ c.status }}</td>
+              <td>{{ c.udt }} {{ c.utm }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-center text-muted py-4">No complaints submitted yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const btn = document.getElementById("btnUseLocation");
+    const latInput = document.getElementById("latitude");
+    const lngInput = document.getElementById("longitude");
+    const mapInput = document.getElementById("google_map_link");
+    const info = document.getElementById("locationInfo");
+    if (!btn || !latInput || !lngInput || !mapInput) return;
+
+    btn.addEventListener("click", function () {
+      if (!navigator.geolocation) {
+        if (info) info.textContent = "Geolocation is not supported in this browser.";
+        return;
+      }
+      if (info) info.textContent = "Fetching location...";
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        const lat = pos.coords.latitude.toFixed(6);
+        const lng = pos.coords.longitude.toFixed(6);
+        latInput.value = lat;
+        lngInput.value = lng;
+        mapInput.value = "https://maps.google.com/?q=" + lat + "," + lng;
+        if (info) info.textContent = "Location captured.";
+      }, function () {
+        if (info) info.textContent = "Unable to fetch location. Please allow permission.";
+      });
+    });
+  });
+</script>
+{% endblock %}

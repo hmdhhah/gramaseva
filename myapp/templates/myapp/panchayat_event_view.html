@@ -1,0 +1,38 @@
+{% extends 'myapp/panchayat_base.html' %}
+{% block title %}Event Calendar{% endblock %}
+{% block body %}
+<div class="container-fluid">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">Panchayat Event Calendar</h4>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'panchayat_event_add' %}">Add Event</a>
+  </div>
+  {% if msg %}<div class="alert alert-info">{{ msg }}</div>{% endif %}
+
+  <div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-striped table-bordered mb-0">
+          <thead>
+            <tr><th>Sl.No</th><th>Date</th><th>Time</th><th>Title</th><th>Venue</th><th>Description</th><th>Action</th></tr>
+          </thead>
+          <tbody>
+            {% for e in event_list %}
+            <tr>
+              <td>{{ forloop.counter }}</td>
+              <td>{{ e.event_date }}</td>
+              <td>{{ e.event_time }}</td>
+              <td>{{ e.title }}</td>
+              <td>{{ e.venue }}</td>
+              <td>{{ e.descrp }}</td>
+              <td><a class="btn btn-sm btn-danger" href="{% url 'panchayat_event_delete' %}?id={{e.id}}">Delete</a></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" class="text-center text-muted py-4">No events added.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

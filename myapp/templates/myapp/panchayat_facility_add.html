@@ -1,0 +1,66 @@
+{% extends 'myapp/panchayat_base.html' %}
+{% block title %}Facilities{% endblock %}
+{% block body %}
+<div class="container-fluid">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">Public Facilities</h4>
+    <small class="text-muted">Schools, Hospitals and more</small>
+  </div>
+  {% if msg %}<div class="alert alert-info">{{ msg }}</div>{% endif %}
+
+  <div class="card shadow-sm border-0 mb-3">
+    <div class="card-body">
+      <form method="post" class="row g-3">
+        {% csrf_token %}
+        <div class="col-12 col-md-3">
+          <label class="form-label">Type</label>
+          <select class="form-select" name="facility_type" required>
+            <option value="">Select</option>
+            <option value="School">School</option>
+            <option value="Hospital">Hospital</option>
+            <option value="Anganwadi">Anganwadi</option>
+            <option value="Office">Office</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="col-12 col-md-5">
+          <label class="form-label">Name</label>
+          <input class="form-control" type="text" name="name" required>
+        </div>
+        <div class="col-12 col-md-2">
+          <label class="form-label">Latitude</label>
+          <input class="form-control" type="text" name="latitude" required>
+        </div>
+        <div class="col-12 col-md-2">
+          <label class="form-label">Longitude</label>
+          <input class="form-control" type="text" name="longitude" required>
+        </div>
+        <div class="col-12"><button class="btn btn-primary" type="submit">Add Facility</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-striped table-bordered mb-0">
+          <thead><tr><th>Sl.No</th><th>Type</th><th>Name</th><th>Location</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for f in facility_list %}
+            <tr>
+              <td>{{ forloop.counter }}</td>
+              <td>{{ f.facility_type }}</td>
+              <td>{{ f.name }}</td>
+              <td><a class="btn btn-sm btn-outline-primary" target="_blank" href="https://maps.google.com/?q={{f.latitude}},{{f.longitude}}">Open Map</a></td>
+              <td><a class="btn btn-sm btn-danger" href="{% url 'panchayat_facility_delete' %}?id={{f.id}}">Delete</a></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center text-muted py-4">No facilities added.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
